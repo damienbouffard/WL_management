@@ -1,0 +1,891 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+.wl { display: grid; gap: var(--cds-gap-lg); max-width: 1180px; font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.wl h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.wl h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.wl h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.wl p { margin: 0; line-height: 1.45; }
+.wl .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.wl .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.wl .bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
+.wl .bar label { display: grid; gap: 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.wl .bar input[type=date] { padding: 4px 6px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); }
+.wl .seg { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; }
+.wl button { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 10px; border: 0; background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+.wl .seg button + button { border-left: 1px solid var(--color-border-line); }
+.wl button[aria-pressed=true] { background: var(--color-fg); color: var(--color-bg); }
+.wl button:focus-visible, .wl a:focus-visible, .wl select:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+.wl .week { display: flex; gap: 4px; flex-wrap: wrap; }
+.wl .week button { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); min-width: 58px; display: grid; gap: 2px; text-align: center; padding: 4px 6px; }
+.wl .week button span { display: block; height: 6px; border-radius: 3px; overflow: hidden; display: flex; }
+.wl .week button span i { display: block; height: 100%; }
+.wl .main { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(240px, 1fr); gap: var(--cds-gap-lg); align-items: start; }
+@media (max-width: 820px) { .wl .main { grid-template-columns: minmax(0, 1fr); } }
+.wl .map { position: relative; min-height: 320px; }
+.wl svg { display: block; max-width: 100%; }
+.wl svg text { fill: var(--cds-text-secondary); font-size: 11px; }
+.wl .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); color: var(--cds-text-secondary); font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; display: none; z-index: 3; }
+.wl .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-xs); }
+.wl .legend b { font-weight: normal; display: inline-flex; align-items: center; gap: 5px; }
+.wl .legend svg { display: inline-block; }
+.wl .list { display: grid; gap: 4px; max-height: 470px; overflow: auto; }
+.wl .list button { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; text-align: left; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 5px 8px; }
+.wl .list small { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.wl .head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; justify-content: space-between; }
+.wl .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-border-line); border-radius: 999px; padding: 2px 10px; font-size: var(--cds-font-size-caption); }
+.wl .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.wl .kpi .v { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.wl .kpi .l { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-xs); }
+.wl .chart { position: relative; min-width: 0; min-height: 250px; }
+.wl table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.wl th, .wl td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--color-border-line); }
+.wl th { color: var(--color-fg-muted); font-weight: normal; }
+.wl .scroll { overflow-x: auto; }
+.wl tr.sel td { background: var(--color-bg); font-weight: var(--cds-font-weight-medium); }
+.wl tbody tr[data-i] { cursor: pointer; }
+.wl .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); }
+.wl .links { display: flex; flex-wrap: wrap; gap: 6px; }
+.wl .links button { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.wl .note { border-left: 3px solid var(--color-border-line); padding-left: var(--cds-pad-lg); }
+.wl .legal p + p { margin-top: var(--cds-gap-xs); }
+.wl details summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.wl .back { justify-self: start; }
+.wl .range { width: 190px; max-width: 100%; }
+.wl .mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: var(--cds-gap-md); }
+.wl .lev { display: grid; grid-template-columns: minmax(180px, 1.2fr) 2fr 90px; gap: var(--cds-gap-sm); align-items: center; margin: 2px 0; }
+.wl .lev input[type=range] { width: 100%; }
+.wl select.dash-select { max-width: 100%; }
+.wl .langbar { display: flex; justify-content: flex-end; gap: 2px; margin-bottom: var(--cds-gap-sm); }
+.wl .langbar button { padding: 2px 10px; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: pointer; font: inherit; font-size: var(--cds-font-size-caption); }
+.wl .langbar button[aria-pressed=true] { background: var(--color-fg); color: var(--color-bg); }
+</style>
+
+<div class="wl" id="wl-root">
+  <div class="langbar" role="group" aria-label="Langue"><button type="button" id="lang-fr" aria-pressed="true">FR</button><button type="button" id="lang-en" aria-pressed="false">EN</button></div>
+  <section id="view-map" aria-label="Carte de la Suisse">
+    <div style="display:grid;gap:var(--cds-gap-lg)">
+      <div>
+        <h1 id="title-map">Hydrologie de la Suisse</h1>
+        <p id="lead-map" data-draw="lead">—</p>
+      </div>
+      <div class="bar">
+        <label>Jour<input type="date" id="in-date" min="1999-01-01" aria-label="Jour affiché"></label>
+        <div role="group" aria-label="Cette semaine"><div class="muted" style="margin-bottom:2px">Cette semaine</div><div class="week" data-draw="week" data-source="wl_status wl_sites">—</div></div>
+        <div role="group" aria-label="Code couleur"><div class="muted" style="margin-bottom:2px">Code couleur</div>
+          <div class="seg"><button type="button" id="mode-state" aria-pressed="true">État du jour</button><button type="button" id="mode-unc" aria-pressed="false">Incertitude du modèle</button><button type="button" id="mode-wt" aria-pressed="false">Température de l'eau</button><button type="button" id="mode-rwt" aria-pressed="false">Tous les cours d'eau : température</button><button type="button" id="mode-rq" aria-pressed="false">Tous les cours d'eau : débit</button></div></div>
+        <div role="group" aria-label="Sites affichés"><div class="muted" style="margin-bottom:2px">Sites</div>
+          <div class="seg"><button type="button" id="kind-all" aria-pressed="true">Tous</button><button type="button" id="kind-lake" aria-pressed="false">Lacs</button><button type="button" id="kind-river" aria-pressed="false">Rivières</button></div></div>
+      </div>
+      <div class="main">
+        <div class="card">
+          <div class="map dash-skeleton" id="map-box" data-draw="map" data-source="wl_geo wl_sites wl_status wl_rivers" role="group" aria-label="Carte des lacs et des stations">—</div>
+          <div class="legend" data-draw="legend">—</div>
+          <p class="muted" style="margin-top:var(--cds-gap-sm)">Cliquer sur un lac, une station ou un cours d'eau ouvre sa fiche.</p>
+        </div>
+        <div class="card">
+          <h2>À surveiller ce jour</h2>
+          <div class="list" data-draw="watch" data-source="wl_status wl_sites">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-site" hidden aria-label="Fiche d'un site">
+    <div style="display:grid;gap:var(--cds-gap-lg)">
+      <button type="button" class="back" id="btn-back">← Retour à la carte</button>
+      <div class="head">
+        <div><h1 data-draw="s_name">—</h1><p class="muted" data-draw="s_sub">—</p></div>
+        <div class="links" data-draw="s_badges">—</div>
+      </div>
+      <div class="seg" role="group" aria-label="Période affichée" style="margin:var(--cds-gap-sm) 0"><span class="muted" style="margin-right:8px">Période</span><button type="button" id="span-30" aria-pressed="false">30 jours</button><button type="button" id="span-150" aria-pressed="true">150 jours</button><button type="button" id="span-365" aria-pressed="false">1 an</button><button type="button" id="span-1825" aria-pressed="false">5 ans</button><button type="button" id="span-0" aria-pressed="false">Tout</button></div>
+      <div class="kpis" data-draw="s_kpis" data-source="wl_recent wl_sites">—</div>
+
+      <div class="card">
+        <h2>Cette semaine et la période choisie</h2>
+        <p class="muted" data-draw="recent_note">—</p>
+        <div class="chart dash-skeleton" data-draw="recent" data-source="wl_recent wl_sites" role="group" aria-label="Série récente">—</div>
+      </div>
+
+      <div class="two">
+        <div class="card"><h2>Seuils d'alerte minimum et maximum</h2><div class="scroll" data-draw="thresholds" data-source="wl_sites">—</div></div>
+        <div class="card"><h2>Qualité du modèle (calage et validation)</h2><div data-draw="quality" data-source="wl_sites wl_events">—</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Calage : observation et modèle sur toute la période</h2>
+        <p class="muted" data-draw="val_note">—</p>
+        <div class="chart dash-skeleton" data-draw="weekly" data-source="wl_weekly wl_sites" role="group" aria-label="Observation et modèle, moyennes hebdomadaires">—</div>
+        <div data-draw="qq_wrap"><h3 style="margin-top:var(--cds-gap-md)">Diagramme quantile-quantile (débits journaliers, échelle log)</h3><div class="chart dash-skeleton" data-draw="qq" data-source="wl_weekly wl_sites" role="group" aria-label="Diagramme quantile-quantile modèle contre observation">—</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Les 10 événements à analyser</h2>
+        <div class="bar" style="margin-bottom:var(--cds-gap-sm)"><div class="seg"><button type="button" id="ev-flood" aria-pressed="true">10 plus grandes crues</button><button type="button" id="ev-drought" aria-pressed="false">10 plus fortes sécheresses</button></div></div>
+        <div class="two">
+          <div class="scroll"><table data-draw="ev_table" data-source="wl_events wl_sites"></table></div>
+          <div><div class="chart dash-skeleton" data-draw="ev_chart" data-source="wl_events wl_sites" role="group" aria-label="Événement sélectionné">—</div></div>
+        </div>
+        <p class="muted" data-draw="ev_note" style="margin-top:var(--cds-gap-sm)">—</p>
+      </div>
+
+      <span data-draw="wt_gate" data-source="wl_sites"></span>
+      <div class="card" id="card-wt" hidden>
+        <h2>Température de l'eau : mesure et validation du modèle</h2>
+        <div class="kpis wt-meas" data-draw="wt_kpis" data-source="wl_sites wl_wtval">—</div>
+        <p class="muted" data-draw="wt_note" style="margin:var(--cds-gap-sm) 0">—</p>
+        <div class="chart dash-skeleton" data-draw="wt_recent" data-source="wl_recent wl_sites" role="group" aria-label="Température de l'eau récente">—</div>
+        <div class="two wt-meas" style="margin-top:var(--cds-gap-md)">
+          <div><h3>Modèle contre mesure (stations non vues à l'entraînement)</h3><div class="chart dash-skeleton" data-draw="wt_scatter" data-source="wl_wtval" role="group" aria-label="Température modélisée contre mesurée">—</div></div>
+          <div><h3>Erreur typique par mois</h3><div class="chart dash-skeleton" data-draw="wt_month" data-source="wl_wtval" role="group" aria-label="Erreur par mois">—</div></div>
+        </div>
+        <h3 class="wt-meas" style="margin-top:var(--cds-gap-md)">Mesure et modèle, moyennes hebdomadaires</h3>
+        <div class="chart dash-skeleton wt-meas" data-draw="wt_weekly" data-source="wl_weekly wl_wtval" role="group" aria-label="Température hebdomadaire mesurée et modélisée">—</div>
+      </div>
+
+      <div class="card" id="card-mitig">
+        <h2>Atténuation : agir sur un lac et voir l'effet en amont et en aval</h2>
+        <p class="muted" data-draw="mitig_intro">—</p>
+        <div data-draw="mitig_ctl" data-source="wl_events wl_sites wl_sys wl_status" style="margin:var(--cds-gap-sm) 0">—</div>
+        <p data-draw="mitig_sum" data-source="wl_events wl_sites wl_sys wl_status">—</p>
+        <div data-draw="mitig_charts" data-source="wl_events wl_sites wl_sys wl_status">—</div>
+      </div>
+
+      <div class="card legal">
+        <h2>Bases légales du système</h2>
+        <div data-draw="legal" data-source="wl_sites">—</div>
+      </div>
+    </div>
+  </section>
+
+  <details>
+    <summary>Méthode, sources et limites</summary>
+    <div style="display:grid;gap:var(--cds-gap-sm);margin-top:var(--cds-gap-sm)">
+      <p class="muted">Sources : OFEV, MeteoSwiss, Datalakes. Méthode, scores, hypothèses et limites : page 2 du workflow (PDF).</p>
+    </div>
+  </details>
+</div>
+
+<script>
+(function () {
+  const ST = window.WL = { date: null, view: 'map', site: null, mode: 'state', kind: 'all', ev: 'flood', evi: 0, evLevel: 1, span: 150, extra: 50, extraDays: 5, lang: 'fr' };
+  const FR = d3.timeFormat('%d.%m.%Y'), parse = d3.utcParse('%Y-%m-%d'), iso = d3.utcFormat('%Y-%m-%d');
+  const NF = (x, k = 1) => x == null || Number.isNaN(x) ? '—' : d3.format(',.' + k + 'f')(x).replace(/,/g, '\u202f');
+  const EN_PAIRS = [["Hypothèses : surface du lac constante, propagation de 0 à 2 jours entre lacs et 1 jour par tronçon de rivière, aucune pluie supplémentaire, régulation des lacs non pilotés inchangée (leur débit de sortie reste celui observé). Le modèle des lacs est le bilan (stations jaugées + modèle régional + pluie − évaporation) intégré depuis le début de la fenêtre ; le modèle des rivières est le débit naturel. Le modèle s'arrête au 30.11.2026 (dernière météo gridée disponible) : pas de courbe rouge pour décembre 2026. Outil d'analyse a posteriori, pas une consigne.", "Assumptions: constant lake area, travel time of 0 to 2 days between lakes and 1 day per river reach, no additional rain, regulation of the lakes that are not controlled unchanged (their outflow stays as observed). The lake model is the balance (gauged stations + regional model + rain − evaporation) integrated from the start of the window; the river model is natural flow. The model stops on 2026-11-30 (last gridded weather available): no red curve for December 2026. A hindsight analysis tool, not an instruction."], ["Le système du bassin est affiché en entier : chaque lac régulé a son propre curseur de débit de sortie, et les effets se propagent vers l'aval (lac suivant puis tronçons de rivière, avec le temps de propagation). L'événement sélectionné ci-dessus est rejoué ; les courbes grises en tirets sont les observations, les courbes rouges le modèle, les courbes colorées le scénario. Le début et la durée sont communs à tous les lacs. Le débit reste entre le minimum observé et le maximum réaliste de chaque lac.", "The whole basin system is shown: each regulated lake has its own outflow slider, and effects propagate downstream (next lake, then river reaches, with travel time). The event selected above is replayed; dashed gray curves are observations, red curves the model, colored curves the scenario. Start and duration are common to all lakes. The outflow stays between the observed minimum and the realistic maximum of each lake."], ["Observations : moyennes journalières OFEV (niveaux et débits, 1999 à aujourd'hui, valeurs récentes provisoires). Modèle : régression régionale (LightGBM) du débit naturel, entraînée sur 140 stations et validée par blocs spatiaux ; bilan hydrique des lacs (apport = variation de niveau + sortie + évaporation − pluie). Les périodes de retour (HQ et NM7Q) sont celles des fiches OFEV et portent sur des pointes instantanées : les crues affichées ici sont des moyennes journalières, donc plus basses.", "Observations: FOEN daily means (levels and discharges, 1999 to today, recent values provisional). Model: regional regression (LightGBM) of natural flow, trained on 140 stations and validated by spatial blocks; lake water balance (inflow = level change + outflow + evaporation − rain). Return periods (HQ and NM7Q) are those of the FOEN fact sheets and refer to instantaneous peaks: the floods shown here are daily means, hence lower."], ["Mesure : température journalière OFEV (1999 à aujourd'hui). Modèle : température de l'air des 3 à 30 jours précédents, neige, altitude, part de lacs et pente du bassin ; la validation croisée laisse de côté des groupes de stations voisines, donc la station affichée n'a pas servi à entraîner le modèle qui la prédit. Le modèle s'arrête fin novembre 2026 (météo). Le repère de 25 °C est indicatif (OEaux, annexe 2) et à valider.", "Measurement: FOEN daily temperature (1999 to today). Model: air temperature of the previous 3 to 30 days, snow, elevation, lake fraction and basin slope; cross-validation leaves out groups of neighboring stations, so the station shown was not used to train the model that predicts it. The model stops at the end of November 2026 (weather). The 25 °C reference is indicative (Waters Protection Ordinance, annex 2) and to be validated."], ["Ligne : valeur observée. Bande grise : 10e à 90e percentile de la climatologie 1999-2025 pour le même jour. Lignes horizontales : seuils d'alerte (crue) et de basses eaux. Zone ombrée : la semaine en cours. Courbe rouge : modèle (pour les lacs, niveau recalculé par le bilan depuis le début de la fenêtre). Le modèle surarrête au 30.11.2026 (dernière météo gridée disponible), l'archivage des prévisions ICON le prolongera.", "Line: observed value. Gray band: 10th to 90th percentile of the 1999-2025 climatology for the same day. Horizontal lines: alert (flood) and low-water thresholds. Shaded area: the current week. Red curve: model (for lakes, level recomputed by the balance from the start of the window). The model stops on 2026-11-30 (last gridded weather available); archiving ICON forecasts will extend it."], ["Le modèle donne un débit naturel : dans les bassins régulés, dérivés ou hydroélectriques il surestime le débit réel, et la station est alors marquée « non évaluée ». L'évaporation des lacs (formule de Simstrat, incertitude d'environ 30 %) est incluse dans le bilan. Les prévisions ICON ne sont pas encore archivées : la page montre les observations, pas de prévision.", "The model gives natural flow: in regulated, diverted or hydropower basins it overestimates the actual flow, and the station is then marked “not evaluated”. Lake evaporation (Simstrat formula, about 30 % uncertainty) is included in the balance. ICON forecasts are not archived yet: the page shows observations, no forecast."], ["Règlement de 1977 établi par les cantons de Zurich, Schwytz, Saint-Gall et Argovie et approuvé par le Conseil fédéral ; niveau et débit prescrits pour chaque jour de l'année, abaissement préventif admis en situation d'urgence (fiche OFEV) ; débit minimal de 30 m³/s dans la Limmat retenu dans nos calculs.", "1977 regulation set by the cantons of Zurich, Schwyz, St. Gallen and Aargau and approved by the Federal Council; level and discharge prescribed for each day of the year, preventive lowering allowed in an emergency (FOEN fact sheet); a minimum of 30 m³/s in the Limmat is used in our calculations."], ["Un clic sur un lac ou une station ouvre sa fiche. Rivières : débit journalier moyen mesuré (OFEV), lacs : niveau. Les seuils d'alerte sont ceux de l'OFEV (degrés de danger 2 à 5) ; l'étiage est détecté avec le débit Q347 et les NM7Q officiels (rivières) ou les percentiles saisonniers du niveau (lacs).", "Click a lake or a station to open its page. Rivers: measured daily mean discharge (FOEN), lakes: level. Alert thresholds are the FOEN ones (danger levels 2 to 5); low water is detected with the Q347 discharge and the official NM7Q (rivers) or seasonal level percentiles (lakes)."], ["Loi fédérale sur la protection des eaux (LEaux, RS 814.20), art. 29 à 36 : un prélèvement dans un cours d'eau permanent doit laisser un débit résiduel minimal fondé sur le Q347 (art. 31) ; assainissement des prélèvements existants aux art. 80 à 83.", "Federal Waters Protection Act (SR 814.20), art. 29 to 36: a withdrawal from a permanent watercourse must leave a minimum residual flow based on Q347 (art. 31); remediation of existing withdrawals in art. 80 to 83."], ["Modèle régional : température de l'air des 3 à 90 jours précédents, neige, débit, altitude, glaciers, part de lacs et température du lac situé en amont ; calibration locale : décalage saisonnier de la station appris sur son historique (en vert) ;", "Regional model: air temperature of the previous 3 to 90 days, snow, discharge, elevation, glaciers, lake share and the temperature of the lake upstream; local calibration: the station's seasonal offset learned from its history (in green);"], ["NSE : 1 = parfait, 0 = pas mieux que la moyenne. Le NSE du log pèse les étiages, le NSE simple pèse les crues. Biais de volume : écart relatif du volume écoulé sur la période. Ces scores sont calculés sur des stations non vues à l'entraînement.", "NSE: 1 = perfect, 0 = no better than the mean. The log NSE weighs low flows, the plain NSE weighs floods. Volume bias: relative difference of the discharged volume over the period. These scores are computed on stations not seen in training."], ["Règlement de régulation du barrage de Port, commun aux lacs de Neuchâtel, de Morat et de Bienne, adapté depuis 2008 avec une régulation fondée sur les prévisions ; le débit de l'Aar à Murgenthal doit rester sous 850 m³/s (fiche OFEV).", "Regulation rule of the Port dam, common to lakes Neuchâtel, Murten and Biel, adapted since 2008 with forecast-based regulation; the Aare discharge at Murgenthal must stay below 850 m³/s (FOEN fact sheet)."], ["Convention entre la Suisse et l'Italie sur la régularisation du lac de Lugano (RS 0.721.325) ; barrage de Ponte Tresa depuis 1963 et règlement par jour de l'année ; concession italienne de 1940 pour le consortium aval (fiche OFEV).", "Convention between Switzerland and Italy on the regulation of Lake Lugano (SR 0.721.325); Ponte Tresa dam since 1963 and a day-of-year regulation schedule; Italian concession of 1940 for the downstream consortium (FOEN fact sheet)."], ["Résumé informatif pour orienter l'analyse, établi à partir des fiches OFEV de régulation et de références fédérales ; il n'a pas été validé par un juriste. Les seuils d'alerte (degrés de danger) ne sont pas des limites légales.", "Informative summary to guide the analysis, based on the FOEN regulation fact sheets and federal references; it has not been validated by a lawyer. Alert thresholds (danger levels) are not legal limits."], ["Crues séparées d'au moins 20 jours, moyennes journalières 1999-2026. Les périodes de retour sont estimées par interpolation sur la table OFEV (pointes instantanées) : elles sont sous-estimées pour une moyenne journalière.", "Floods at least 20 days apart, daily means 1999-2026. Return periods are interpolated from the FOEN table (instantaneous peaks): they are underestimated for a daily mean."], ["Loi fédérale sur l'aménagement des cours d'eau (LACE, RS 721.100) et son ordonnance (OACE, RS 721.100.1) : la protection contre les crues incombe aux cantons, avec cartes de dangers et plans d'urgence.", "Federal Act on Hydraulic Engineering (SR 721.100) and its ordinance (SR 721.100.1): flood protection is a cantonal task, with hazard maps and emergency plans."], ["Station hors du domaine d'entraînement (bassin fortement régulé, dérivé ou lien bassin-station douteux) : le modèle donne un débit naturel qui n'est pas comparable à la mesure.", "Station outside the training domain (heavily regulated or diverted basin, or doubtful basin-station link): the model gives a natural flow that is not comparable with the measurement."], ["Débit hebdomadaire : mesure OFEV et débit naturel simulé par le modèle régional (station non vue à l'entraînement en validation croisée). Le modèle s'arrête fin novembre 2026.", "Weekly discharge: FOEN measurement and natural flow simulated by the regional model (station not seen in training, cross-validation). The model stops at the end of November 2026."], ["Courbe rouge : modèle régional (pour les lacs, niveau recalculé par le bilan depuis le début de la fenêtre) ; courbe verte : modèle calibré sur l'historique de la station.", "Red curve: regional model (for lakes, level recomputed by the balance from the start of the window); green curve: model calibrated on the station's history."], ["Règlement de régulation en vigueur, géré par l'Office des eaux et des déchets du canton de Berne ; l'Aar à Berne ne doit pas monter lors d'un lâcher (fiche OFEV).", "Regulation rule in force, managed by the Office of Water and Waste of the canton of Bern; the Aare in Bern must not rise during a release (FOEN fact sheet)."], ["Aucun site du système ne dépasse le seuil d'alerte choisi pendant cet événement : rien à optimiser (choisir un seuil plus bas dans le tableau des événements).", "No site of the system exceeds the chosen alert threshold during this event: nothing to optimize (choose a lower threshold)."], ["Les débits résiduels et les concessions sont fixés par les cantons ; les seuils d'alerte de cette fiche sont ceux de l'OFEV (alerte, pas obligation légale).", "Residual flows and concessions are set by the cantons; the alert thresholds on this page are the FOEN ones (warning, not a legal obligation)."], ["Le bilan inclut l'évaporation (formule de Simstrat, incertitude d'environ 30 %) et la pluie sur le lac (RhiresD jusqu'en 2025, climatologie ensuite).", "The balance includes evaporation (Simstrat formula, about 30 % uncertainty) and rain on the lake (RhiresD until 2025, climatology afterwards)."], ["Loi sur les forces hydrauliques (LFH, RS 721.80) pour les concessions ; ordonnance sur la sécurité des ouvrages d'accumulation (OSOA, RS 721.101).", "Water Rights Act (SR 721.80) for concessions; Ordinance on the Safety of Water Retaining Facilities (SR 721.101)."], ["Règlement de régulation en vigueur, géré par l'Office des eaux et des déchets du canton de Berne ; débit maximal du canal 340 m³/s (fiche OFEV).", "Regulation rule in force, managed by the Office of Water and Waste of the canton of Bern; maximum canal discharge 340 m³/s (FOEN fact sheet)."], ["Ligne : mesure. Bande grise : 10e à 90e percentile 1999-2025. Rouge : modèle régional. Vert : modèle calibré. Zone ombrée : semaine en cours.", "Line: measurement. Gray band: 10th to 90th percentile 1999-2025. Red: regional model. Green: calibrated model. Shaded: current week."], ["Sans effet : le débit observé est déjà au maximum réaliste (ou au minimum observé) pendant la manœuvre. Décaler le début ou changer de sens.", "No effect: the observed outflow is already at the realistic maximum (or the observed minimum) during the maneuver. Shift the start or change direction."], ["Règlement de régulation interne et concessions hydrauliques sur la Lorze ; débit de sortie maximal de l'ordre de 7 à 8 m³/s (fiche OFEV).", "Internal regulation rule and hydropower concessions on the Lorze; maximum outflow of about 7 to 8 m³/s (FOEN fact sheet)."], ["Pics de niveau séparés d'au moins 20 jours, 1999-2026. Le niveau sur seuil est compté au-dessus de la limite des hautes eaux (degré 4).", "Level peaks at least 20 days apart, 1999-2026. The level over threshold is counted above the high-water limit (level 4)."], ["Aucun lac régulé n'agit en amont de cette station : pas de levier dans cette version (étape suivante : retenue ou turbinage fictifs).", "No regulated lake acts upstream of this station: no lever in this version (next step: fictitious retention or turbining)."], ["Apport au lac, moyennes hebdomadaires : bilan hydrique (observation indirecte) et estimation par stations jaugées + modèle régional.", "Inflow to the lake, weekly means: water balance (indirect observation) and estimate from gauged stations + regional model."], ["Barrage à aiguilles et règlement de régulation contraignant, en vigueur depuis 1867 ; jusqu'à 430 m³/s admis à Lucerne (fiche OFEV).", "Needle dam and binding regulation rule, in force since 1867; up to 430 m³/s allowed at Lucerne (FOEN fact sheet)."], ["Ordonnance sur la protection des eaux (OEaux, RS 814.201), annexe 2 : exigences de qualité des eaux de surface, dont la température.", "Waters Protection Ordinance (SR 814.201), annex 2: quality requirements for surface waters, including temperature."], [" (modèle régional, validation croisée par blocs spatiaux : la station n'a pas servi à l'entraînement du modèle utilisé pour elle).", " (regional model, spatial-block cross-validation: the station was not used to train the model used for it)."], ["Barrage du Seujet à Genève ; la régularisation n'est pas décrite dans les fiches OFEV utilisées : texte du règlement à compléter.", "Seujet dam in Geneva; the regulation is not described in the FOEN fact sheets used: regulation text to be completed."], ["Règlement de régulation du barrage de Port (lacs du pied du Jura) ; limite aval de 850 m³/s pour l'Aar à Murgenthal (fiche OFEV).", "Regulation rule of the Port dam (Jura-foot lakes); downstream limit of 850 m³/s for the Aare at Murgenthal (FOEN fact sheet)."], ["Pour un lac en sécheresse, la recherche automatique agit sur la sortie du lac lui-même (Q347 aval) : choisir ce lac comme levier.", "For a lake in drought, the automatic search acts on the lake's own outflow (downstream Q347)."], ["Pas de mesure de température à cette station : température modélisée (modèle national, erreur typique 1,2 à 1,7 °C).", "No temperature measurement at this station: modelled temperature (national model, typical error 1.2 to 1.7 °C)."], [" % (validation croisée par blocs spatiaux : la station n'a pas servi à l'entraînement du modèle utilisé pour elle).", " % (spatial-block cross-validation: the station was not used to train the model used for it)."], ["Minima du débit moyen sur 7 jours, séparés d'au moins 45 jours, 1999-2026 (Q347 = référence du débit résiduel).", "Minima of the 7-day mean discharge, at least 45 days apart, 1999-2026 (Q347 = reference for the residual flow)."], ["Pas de seuil d'alerte OFEV pour ce site : la crue est évaluée sur les périodes de retour quand elles existent.", "No FOEN alert threshold for this site: the flood is assessed on return periods where they exist."], ["Pas de règlement documenté dans les fiches OFEV utilisées pour ce lac : à compléter avec le canton concerné.", "No regulation documented in the FOEN fact sheets used for this lake: to be completed with the canton concerned."], ["Débit influencé par des centrales hydroélectriques (concession cantonale, débit résiduel selon la LEaux). ", "Discharge influenced by hydropower plants (cantonal concession, residual flow under the Waters Protection Act). "], ["Niveaux les plus bas par rapport à la médiane du jour de l'année, séparés d'au moins 60 jours, 1999-2026.", "Lowest levels relative to the median of the day of the year, at least 60 days apart, 1999-2026."], ["Sources : OFEV, MeteoSwiss, Datalakes. Méthode, scores, hypothèses et limites : page 2 du workflow (PDF).", "Sources: FOEN, MeteoSwiss, Datalakes. Method, scores, assumptions and limits: page 2 of the workflow (PDF)."], ["Avec calibration locale sur l'historique de la station (calage jusqu'en 2023, test 2024-2026) : NSE ", "With local calibration on the station's history (calibrated to 2023, tested 2024-2026): NSE "], ["Modèle non comparable pour cette station (bassin régulé ou dérivé) : seule la mesure est montrée.", "Model not comparable for this station (regulated or diverted basin): only the measurement is shown."], ["Pas de seuil de débit résiduel (Q347) connu à l'aval de ce lac : choisir la réduction à la main.", "No residual-flow threshold (Q347) known downstream of this lake: choose the reduction by hand."], ["Un curseur par lac régulé ; l'effet se propage vers l'aval. Hypothèses : page 2 du workflow.", "One slider per regulated lake; the effect propagates downstream. Assumptions: page 2 of the workflow."], ["Apport estimé (stations jaugées + modèle) contre apport déduit du bilan : NSE hebdomadaire ", "Estimated inflow (gauged stations + model) against inflow derived from the balance: weekly NSE "], ["Hypothèses et limites : page 2 du workflow. Outil d'analyse a posteriori, pas une consigne.", "Assumptions and limits: page 2 of the workflow. A hindsight analysis tool, not an instruction."], ["Aucune station du système ne passe sous son Q347 pendant cet événement : rien à optimiser.", "No station of the system falls below its Q347 during this event: nothing to optimize."], ["Mesure OFEV, modèle régional (rouge) et modèle calibré sur la station (vert).", "FOEN measurement, regional model (red) and model calibrated on the station (green)."], ["Minima séparés d'au moins 45 jours (rivières) ou 60 jours (lacs), 1999-2026.", "Minima at least 45 days (rivers) or 60 days (lakes) apart, 1999-2026."], ["Pas de validation possible : ni débit de sortie mesuré, ni bilan complet.", "No validation possible: neither measured outflow nor complete balance."], ["Débit modélisé (naturel) par rapport à la médiane du même jour 1999-2025.", "Modelled (natural) discharge relative to the median of the same day 1999-2025."], ["Barres : erreur quadratique (°C). Points : biais en valeur absolue (°C).", "Bars: root-mean-square error (°C). Dots: absolute bias (°C)."], ["pas de mesure. Température moyenne journalière OFEV (69 à 78 stations).", "no measurement. FOEN daily mean temperature (69 to 78 stations)."], [" °C avec calibration locale (test 2024-2026, modèle régional seul : ", " °C with local calibration (test 2024-2026, regional model alone: "], ["Ce lac n'a pas de débit de sortie mesuré : pas de levier simulable.", "This lake has no measured outflow: no lever can be simulated."], ["Atténuation : agir sur un lac et voir l'effet en amont et en aval", "Mitigation: act on the lakes and see the effect upstream and downstream"], ["Cliquer sur un lac, une station ou un cours d'eau ouvre sa fiche.", "Click a lake, a station or a river to open its page."], [" m·jours). Délai : la manœuvre devait commencer au plus tard à J-", " m·days). Lead time: the action had to start at the latest on D-"], ["Série des 150 derniers jours avec bande climatologique et seuils", "Series of the last 150 days with climatological band and thresholds"], ["Température modélisée de tous les cours d'eau de plus de 30 km².", "Modelled temperature of every river larger than 30 km²."], ["Carte de la Suisse avec les lacs et les stations hydrométriques", "Map of Switzerland with lakes and gauging stations"], ["99e percentile du débit aux niveaux les plus hauts (1985-2026)", "99th percentile of discharge at the highest levels (1985-2026)"], ["compatible avec une prévision saisonnière de quelques semaines", "compatible with a seasonal forecast of a few weeks"], ["Diagramme quantile-quantile (débits journaliers, échelle log)", "Quantile-quantile plot (daily discharge, log scale)"], ["Apport au lac, moyennes hebdomadaires : bilan et estimation.", "Inflow to the lake, weekly means: balance and estimate."], ["Aucune manœuvre : les courbes montrent l'événement observé.", "No maneuver: the curves show the observed event."], ["Carré ou surface : lac. Triangle haut : crue, bas : étiage.", "Square or area: lake. Triangle up: flood, down: low water."], ["Modèle contre mesure (stations non vues à l'entraînement)", "Model versus measurement (stations not seen in training)"], ["Empirique 1999-2026 (fiche OFEV absente ou incohérente)", "Empirical 1999-2026 (FOEN sheet missing or inconsistent)"], ["Température de l'eau : mesure et validation du modèle", "Water temperature: measurement and model validation"], ["plus tôt que l'horizon d'une prévision ICON à 5 jours", "earlier than the horizon of a 5-day ICON forecast"], ["Calage : observation et modèle sur toute la période", "Calibration: observation and model over the whole period"], [" % (modèle régional seul sur la même période : NSE ", " % (regional model alone over the same period: NSE "], ["Carré ou surface : lac. Rond : station de rivière.", "Square or area: lake. Circle: river station."], [" Tous les sites du système respectent le seuil.", " All sites of the system stay within the threshold."], ["Erreur quadratique moyenne (validation croisée)", "Root-mean-square error (cross-validation)"], ["Optimiser tout le bassin (soutenir les étiages)", "Optimize the whole basin (support low flows)"], ["Percentile 5 % du niveau 1999-2025 pour ce jour", "5th percentile of the 1999-2025 level for this day"], ["Erreur avec calibration locale (test 2024-2026)", "Error with local calibration (test 2024-2026)"], ["Forces hydrauliques et ouvrages d'accumulation", "Hydropower and reservoir structures"], ["Observation et modèle, moyennes hebdomadaires", "Observation and model, weekly means"], ["Température hebdomadaire mesurée et modélisée", "Weekly temperature, measured and modeled"], ["Étiage sévère (sous NM7Q 10 ans / record bas)", "Severe low water (below 10-year NM7Q / record low)"], ["Étiage sévère : NM7Q période de retour 10 ans", "Severe low water: NM7Q return period 10 years"], ["Début de la manœuvre (jours avant le sommet)", "Start of the maneuver (days before the peak)"], [" km² · débit de sortie non mesuré par l'OFEV", " km² · outflow not measured by the FOEN"], ["Étiage marqué : NM7Q période de retour 2 ans", "Marked low water: NM7Q return period 2 years"], ["Pics séparés d'au moins 20 jours, 1999-2026.", "Peaks at least 20 days apart, 1999-2026."], ["compatible avec une prévision ICON à 5 jours", "compatible with a 5-day ICON forecast"], ["Étiage marqué (sous NM7Q 2 ans / niveau p1)", "Marked low water (below 2-year NM7Q / level p1)"], ["Température hebdomadaire, mesure et modèle", "Weekly temperature, measurement and model"], ["Aucune manœuvre ne réduit le dépassement. ", "No maneuver reduces the exceedance. "], ["Modèle fiable (NSE > 0,75 et biais < 10 %)", "Reliable model (NSE > 0.75 and bias < 10 %)"], ["Moyennes hebdomadaires : mesure et modèle.", "Weekly means: measurement and model."], ["Optimiser tout le bassin (éviter la crue)", "Optimize the whole basin (avoid the flood)"], [" Les autres curseurs gardent leur valeur.", " The other sliders keep their value."], ["Trouver la manœuvre minimale pour ce site", "Find the minimal maneuver for this site"], ["station de mesure : cliquer pour la fiche", "measuring station: click for its page"], ["Mesure et modèle, moyennes hebdomadaires", "Measurement and model, weekly means"], ["Qualité du modèle (calage et validation)", "Model quality (calibration and validation)"], ["Température de l'eau, 150 derniers jours", "Water temperature, last 150 days"], ["Mesure (m³/s), quantiles de 1 % à 99,9 %", "Measurement (m³/s), quantiles from 1 % to 99.9 %"], ["Cette semaine et les 150 derniers jours", "This week and the last 150 days"], ["Débit de sortie maximal réaliste (m³/s)", "Realistic maximum outflow (m³/s)"], ["Erreur en juillet-août 2003, 2018, 2022", "Error in July-August 2003, 2018, 2022"], ["Seuils d'alerte OFEV de la station aval", "FOEN alert thresholds of the downstream station"], ["Température de l'eau : erreur typique ", "Water temperature: typical error "], ["Amont (non modifié par la manœuvre) : ", "Upstream (not changed by the maneuver): "], ["Étiage : Q347 (base du débit résiduel)", "Low water: Q347 (basis of the residual flow)"], [" sur le log du débit, biais de volume ", " on log discharge, volume bias "], [" : combiner plusieurs lacs à la main.", ": combine several lakes by hand."], ["pas de température dans cette version", "no temperature in this version"], ["Température modélisée contre mesurée", "Modeled versus measured temperature"], [" sur le log du débit (étiages), KGE ", " on log discharge (low flows), KGE "], ["Pas d'objectif défini pour ce site.", "No objective defined for this site."], ["Marge sous le premier seuil de crue", "Margin below the first flood threshold"], ["Cette semaine et la période choisie", "This week and the chosen period"], ["Seuils d'alerte minimum et maximum", "Minimum and maximum alert thresholds"], ["Fiche OFEV HQ (pointe instantanée)", "FOEN HQ sheet (instantaneous peak)"], ["Pointe des crues : erreur médiane ", "Flood peaks: median error "], ["Débit de sortie du lac : variation", "Lake outflow: change"], ["Tous les cours d'eau : température", "All rivers: temperature"], ["Aucun lac régulé dans ce système.", "No regulated lake in this system."], ["Biais moyen (modèle moins mesure)", "Mean bias (model minus measurement)"], ["Débit de sortie maximal réaliste", "Realistic maximum outflow"], ["Erreur quand l'eau dépasse 18 °C", "Error when the water exceeds 18 °C"], ["Fiche OFEV NM7Q (bornée au Q347)", "FOEN NM7Q sheet (bounded by Q347)"], ["Min · Étiage sévère (record bas)", "Min · Severe low water (record low)"], ["Objectif atteint sans manœuvre (", "Objective reached without maneuver ("], ["erreur du modèle de température ", "temperature model error "], ["Modèle peu fiable ou non évalué", "Unreliable or not evaluated model"], ["Carte des lacs et des stations", "Map of lakes and stations"], [" (débit de sortie reconstruit)", " (reconstructed outflow)"], [", la plus petite manœuvre est ", ", the smallest maneuver is "], ["Étiage (sous Q347 / niveau p5)", "Low water (below Q347 / level p5)"], ["Minimum 1999-2025 pour ce jour", "1999-2025 minimum for this day"], ["Exigences de qualité de l'eau", "Water quality requirements"], ["), même avec une manœuvre de ", "), even with a maneuver of "], [" km² · débit de sortie mesuré", " km² · outflow measured"], ["Modèle moyen (NSE 0,5 à 0,75)", "Fair model (NSE 0.5 to 0.75)"], ["Modèle calibré sur la station", "Model calibrated on the station"], ["Les 10 événements à analyser", "The 10 events to analyze"], ["Température de l'eau récente", "Recent water temperature"], [" · influence hydroélectrique", " · hydropower influence"], ["Meilleure manœuvre trouvée, ", "Best maneuver found, "], ["Min · Étiage (p5 saisonnier)", "Min · Low water (seasonal p5)"], ["pas de mesure de température", "no temperature measurement"], ["Trouver la manœuvre minimale", "Find the minimal maneuver"], ["Tous les cours d'eau : débit", "All rivers: discharge"], ["pas de température modélisée", "no modelled temperature"], ["sous le seuil de basses eaux", "below the low-water threshold"], ["Méthode, sources et limites", "Method, sources and limits"], ["Sites au-dessus du seuil : ", "Sites above the threshold: "], ["Rapport au Q347 (1 = seuil)", "Ratio to Q347 (1 = threshold)"], ["Protection contre les crues", "Flood protection"], ["10 plus fortes sécheresses", "10 most severe droughts"], [" °C en validation croisée.", " °C in cross-validation."], ["Apport (stations + modèle)", "Inflow (stations + model)"], ["Crue de période de retour ", "Flood of return period "], ["Danger très fort (degré 5)", "Very strong danger (level 5)"], ["Débits résiduels et étiage", "Residual flows and low water"], ["Modèle (stations non vues)", "Model (stations not seen)"], [" °C (moyenne journalière)", " °C (daily mean)"], ["Erreur du modèle par mois", "Model error by month"], [" : réduction maximale de ", ": maximum reduction of "], ["débit modélisé (naturel) ", "modelled (natural) discharge "], ["très en amont de l'étiage", "long before the low-water event"], ["Bases légales du système", "Legal basis of the system"], ["selon le jour de l'année", "by day of the year"], [" (dernier jour modélisé)", " (last modelled day)"], ["Erreur typique par mois", "Typical error by month"], ["Hydrologie de la Suisse", "Hydrology of Switzerland"], ["Danger marqué (degré 3)", "Considerable danger (level 3)"], ["Danger modéré (degré 2)", "Moderate danger (level 2)"], ["Écart à la normale (cm)", "Departure from normal (cm)"], ["Pour garder le Q347 de ", "To keep the Q347 of "], ["Comment lire ces scores", "How to read these scores"], ["Modèle (débit naturel)", "Model (natural flow)"], ["Pas de donnée récente.", "No recent data."], ["Pas de mesure récente.", "No recent measurement."], ["Étiage NM7Q de 100 ans", "Low water NM7Q 100-year"], [" en validation croisée", " in cross-validation"], ["température modélisée ", "modelled temperature "], ["10 plus grandes crues", "10 largest floods"], ["Incertitude du modèle", "Model uncertainty"], ["Événement sélectionné", "Selected event"], ["Danger fort (degré 4)", "Strong danger (level 4)"], [" jours commencée à J-", " days started at D-"], ["Pas de donnée récente", "No recent data"], ["Régime du cours d'eau", "Flow regime"], ["Sites sous le Q347 : ", "Sites below Q347: "], ["Pas d'objectif défini", "No objective defined"], [" jours à partir de J-", " days starting at D-"], ["Variation sur 7 jours", "Change over 7 days"], ["Étiage NM7Q de 30 ans", "Low water NM7Q 30-year"], ["Étiage NM7Q de 10 ans", "Low water NM7Q 10-year"], ["Niveau sur seuil (cm)", "Level over threshold (cm)"], ["pas de débit modélisé", "no modelled discharge"], ["Température de l'eau", "Water temperature"], ["À surveiller ce jour", "To watch today"], ["Durée de la manœuvre", "Duration of the maneuver"], ["Débit 7 j min (m³/s)", "7-day minimum discharge (m³/s)"], ["Seuils d'alerte OFEV", "FOEN alert thresholds"], ["Tout remettre à zéro", "Reset everything"], ["Début de la manœuvre", "Start of the maneuver"], ["Pour tenir le Q347 (", "To hold the Q347 ("], [" au-dessus du seuil)", " above the threshold)"], [" · altitude moyenne ", " · mean elevation "], ["Cours d'eau sans nom", "Unnamed river"], ["← Retour à la carte", "← Back to the map"], [" avec un seul lac (", " with a single lake ("], ["Seuil d'alerte visé", "Targeted alert threshold"], ["Température mesurée", "Measured temperature"], ["Carte de la Suisse", "Map of Switzerland"], [", biais de volume ", ", volume bias "], ["Régularisation de ", "Regulation of "], ["garder le Q347 de ", "keep the Q347 of "], ["— Avec la manœuvre", "— With the maneuver"], ["Médiane du jour : ", "Day median: "], ["Modèle régional : ", "Regional model: "], ["Objectif : volume ", "Objective: volume "], ["au-dessus du seuil", "above the threshold"], [" Le plus élevé : ", " Highest: "], ["Débit de sortie, ", "Outflow, "], ["Pour rester sous ", "To stay below "], ["NSE (1 = parfait)", "NSE (1 = perfect)"], ["Médiane 1999-2025", "Median 1999-2025"], ["Modèle calibré : ", "Calibrated model: "], ["Calcul en cours…", "Computing…"], ["Débit max (m³/s)", "Maximum discharge (m³/s)"], ["Pas d'événement.", "No event."], [" après manœuvre.", " after maneuver."], ["Avec la manœuvre", "With the maneuver"], ["Période affichée", "Displayed period"], ["Erreur par mois", "Error by month"], ["Fiche d'un site", "Site page"], ["Modèle (pointe)", "Model (peak)"], [" sur le débit, ", " on discharge, "], ["tenir le Q347 (", "hold the Q347 ("], [" (levier, m³/s)", " (lever, m³/s)"], [" sous le seuil)", " below the threshold)"], [" · débit (m³/s)", " · discharge (m³/s)"], ["Modèle régional", "Regional model"], ["médiane du jour", "day median"], ["Sites affichés", "Sites shown"], [" (débit, m³/s)", " (discharge, m³/s)"], ["25 °C (repère)", "25 °C (reference)"], ["Impossible de ", "Impossible to "], ["Lac · surface ", "Lake · area "], ["Pas de donnée.", "No data."], ["Niveau max (m)", "Maximum level (m)"], ["Niveau min (m)", "Minimum level (m)"], ["Modèle calibré", "Calibrated model"], ["très haut (×8)", "very high (×8)"], ["Cette semaine", "This week"], ["Série récente", "Recent series"], ["Pas de série.", "No series."], ["Événement du ", "Event of "], ["Étiage sévère", "Severe low water"], ["Étiage marqué", "Marked low water"], ["— Mesure OFEV", "— FOEN measurement"], [" · niveau (m)", " · level (m)"], ["très bas (÷8)", "very low (÷8)"], ["Modèle (m³/s)", "Model (m³/s)"], ["Code couleur", "Color code"], ["Jour affiché", "Day shown"], ["État du jour", "State of the day"], [" · glaciers ", " · glaciers "], ["Pas d'alerte", "No alert"], [" événements.", " events."], ["débit (m³/s)", "discharge (m³/s)"], ["rester sous ", "stay below "], [" (niveau, m)", " (level, m)"], [" hm³ ; lacs ", " hm³ ; lakes "], [" Restent : ", " Remaining: "], ["Mesure (°C)", "Measurement (°C)"], ["Modèle (°C)", "Model (°C)"], [" observés, ", " observed, "], ["Idéal (1:1)", "Ideal (1:1)"], [" (stations ", " (stations "], [" m³/s sur ", " m³/s on "], ["non évalué", "not evaluated"], [" (ce site)", " (this site)"], ["Ce site : ", "This site: "], ["Sortie de ", "Outflow of "], ["Niveau le ", "Level on "], [" · bassin ", " · basin "], ["très fort", "very strong"], ["Levier : ", "Lever: "], [" (niveau)", " (level)"], ["Débit le ", "Discharge on "], ["— Observé", "— Observed"], ["Mesure : ", "Measurement: "], ["Modèle : ", "Model: "], ["150 jours", "150 days"], ["Rivières", "Rivers"], [", biais ", ", bias "], ["Retour ≈", "Return ≈"], ["— Mesure", "— Measurement"], ["— Modèle", "— Model"], ["Rhône · ", "Rhône · "], ["30 jours", "30 days"], ["< 2 ans", "< 2 years"], [" % sur ", " % over "], [" seul, ", " alone, "], ["Élément", "Element"], ["Aval : ", "Downstream: "], ["Période", "Period"], ["Max · ", "Max · "], ["Min · ", "Min · "], ["eau à ", "water at "], ["Mesure", "Measurement"], ["Écart", "Difference"], ["Pour ", "For "], ["5 ans", "5 years"], ["NSE ", "NSE "], ["haut", "high"], ["1 an", "1 year"], ["Tout", "All"], ["bas", "low"]];
+  const EN_EXACT = {"lac": "lake", "rivière": "river", "Lacs": "Lakes", "Rivières": "Rivers", "Tous": "All", "Jour": "Day", "Sites": "Sites", "Modèle": "Model", "Observé": "Observed", "Mesure": "Measurement", "Débit": "Discharge", "Étiage": "Low water", "Maximum": "Maximum", "Minimum": "Minimum", "minimum": "minimum", "pointe": "peak", "Léman": "Lake Geneva", "marqué": "considerable", "modéré": "moderate", "très fort": "very strong", "fort": "strong", "Valeur": "Value", "Seuil": "Threshold", "Source": "Source", "Niveau": "Level", "Apport": "Inflow", "Sortie": "Outflow", "Pas de modèle": "No model", "Date": "Date", "Rang": "Rank", "Période de retour": "Return period", "Valeur (m³/s)": "Value (m³/s)", "Valeur (m s.m.)": "Value (m a.s.l.)", "Débit de pointe": "Peak discharge", "Débit (m³/s)": "Discharge (m³/s)", "Niveau (m)": "Level (m)"};
+  const EN_RE = [
+    [/^Le (\S+) : (\d+) sites? au-dessus d'un seuil d'alerte de crue, (\d+) en situation d'étiage \(dont (\d+) lacs?\), sur (\d+) sites mesurés \((\d+) stations de rivière et (\d+) lacs\)\.(?: Le plus élevé : (.*)\.)?$/, (d, f, l, k, t, r, L, w) => `On ${d}: ${f} site${+f === 1 ? '' : 's'} above a flood alert threshold, ${l} in low-water conditions (including ${k} lake${+k === 1 ? '' : 's'}), out of ${t} sites measured (${r} river stations and ${L} lakes).` + (w ? ` Highest: ${w}.` : '')],
+  ];
+  const EN_SORTED = EN_PAIRS;
+  const wk = { fr: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
+  function trs(t) {
+    if (ST.lang !== 'en' || !t || !/[A-Za-zÀ-ÿ]/.test(t)) return t;
+    const tt = t.trim(); if (EN_EXACT[tt] !== undefined) return t.replace(tt, EN_EXACT[tt]);
+    for (const [re, fn] of EN_RE) { const m = t.match(re); if (m) return fn(...m.slice(1)); }
+    let o = t; for (const [a, b] of EN_SORTED) if (o.indexOf(a) >= 0) o = o.split(a).join(b);
+    return o.replace(/\bJ-(\d+)/g, 'D-$1').replace(/ à /g, ' to ');
+  }
+  function trTree(root) {
+    if (ST.lang !== 'en' || !root) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach((n) => { const v = trs(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; });
+    root.querySelectorAll('[title],[aria-label]').forEach((e) => { ['title', 'aria-label'].forEach((a) => { const v = e.getAttribute(a); if (v) { const t = trs(v); if (t !== v) e.setAttribute(a, t); } }); });
+  }
+  // static page text (not drawn by dash.draw): keep the French original and switch
+  function translateStatic() {
+    const root = document.getElementById('wl-root'); if (!root) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach((n) => { if (n.parentElement && n.parentElement.closest('[data-draw]')) return; if (n.__fr === undefined) n.__fr = n.nodeValue; n.nodeValue = ST.lang === 'en' ? trs(n.__fr) : n.__fr; });
+    root.querySelectorAll('[title],[aria-label]').forEach((e) => { if (e.closest('[data-draw]') && !e.hasAttribute('data-draw')) return; ['title', 'aria-label'].forEach((a) => { if (!e.hasAttribute(a)) return; if (!e['__fr_' + a]) e['__fr_' + a] = e.getAttribute(a); e.setAttribute(a, ST.lang === 'en' ? trs(e['__fr_' + a]) : e['__fr_' + a]); }); });
+    document.documentElement.lang = ST.lang;
+  }
+  const reg = (n, fn) => dash.draw(n, (el, ...a) => { const r = fn(el, ...a); trTree(el); return r; });
+  const COL = { '0': '#7fae9d', n: '#bdbdbd', '1': '#f1c232', '2': '#f08a24', '3': '#d83a30', '4': '#7d1538', a: '#d8b48a', b: '#b0752c', c: '#6a3b10' };
+  const LAB = { '0': 'Pas d\'alerte', n: 'Pas de donnée', '1': 'Danger modéré (degré 2)', '2': 'Danger marqué (degré 3)', '3': 'Danger fort (degré 4)', '4': 'Danger très fort (degré 5)',
+    a: 'Étiage (sous Q347 / niveau p5)', b: 'Étiage marqué (sous NM7Q 2 ans / niveau p1)', c: 'Étiage sévère (sous NM7Q 10 ans / record bas)' };
+  const SEV = { '4': 7, '3': 6, '2': 5, '1': 4, c: 3, b: 2, a: 1, '0': 0, n: -1 };
+  const UNC = { 1: '#2b6c8f', 2: '#7fb0c8', 3: '#d2d2d2' };
+  const UNCLAB = { 1: 'Modèle fiable (NSE > 0,75 et biais < 10 %)', 2: 'Modèle moyen (NSE 0,5 à 0,75)', 3: 'Modèle peu fiable ou non évalué' };
+  const parsed = new WeakMap();
+  // the dashboard runtime gives nested arrays and objects of a row as JSON text: decode them once per dataset
+  const fixRow = (r) => { const o = {}; Object.keys(r).forEach((k) => { let v = r[k]; if (typeof v === 'string' && (v[0] === '[' || v[0] === '{')) { try { v = JSON.parse(v); } catch (e) { /* keep text */ } } o[k] = v; }); return o; };
+  const rows = (id) => { const g = dash.data(id); if (g.status !== 'ok') return null; if (!parsed.has(g.data)) parsed.set(g.data, g.data.map(fixRow)); return parsed.get(g.data); };
+  const byId = (a, id) => a && a.find((r) => r.id === id);
+  const dayIndex = (start, date) => Math.round((parse(date) - parse(start)) / 864e5);
+  const addDays = (s, n) => iso(new Date(parse(s).getTime() + n * 864e5));
+  function lastDate() { const s = rows('wl_status'); return s ? addDays(s[0].start, s[0].s.length - 1) : null; }
+  const RV_START = '2026-07-23';
+  function curDate() { return ST.date || lastDate(); }
+  function stateOf(st, date) { const row = byId(rows('wl_status'), st); if (!row) return 'n'; const i = dayIndex(row.start, date); return row.s[i] || 'n'; }
+  function sevName(c) { return LAB[c] || ''; }
+  const tipEl = (box) => { let t = box.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; box.appendChild(t); } return t; };
+  function showTip(box, ev, html) { const t = tipEl(box); t.textContent = ''; html.forEach((s, i) => { if (i) t.appendChild(document.createElement('br')); t.appendChild(document.createTextNode(trs(String(s)))); }); t.style.display = 'block'; const r = box.getBoundingClientRect(); const w = t.offsetWidth; t.style.left = Math.max(0, Math.min(ev.clientX - r.left + 12, r.width - w)) + 'px'; t.style.top = Math.max(0, ev.clientY - r.top - 34) + 'px'; }
+  const hideTip = (box) => { const t = box.querySelector('.tip'); if (t) t.style.display = 'none'; };
+  const swatch = (c, shape) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('width', 14); s.setAttribute('height', 14); s.setAttribute('viewBox', '-7 -7 14 14'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', symPath(shape, 6)); p.style.fill = c; p.style.stroke = 'var(--color-fg)'; p.setAttribute('stroke-width', 0.6); s.appendChild(p); return s; };
+  function shapeOf(c) { return '1234'.includes(c) ? 'up' : 'abc'.includes(c) ? 'down' : 'circle'; }
+  function symPath(shape, r) { if (shape === 'up') return `M0,${-r * 1.2}L${r * 1.1},${r * 0.8}L${-r * 1.1},${r * 0.8}Z`; if (shape === 'down') return `M0,${r * 1.2}L${r * 1.1},${-r * 0.8}L${-r * 1.1},${-r * 0.8}Z`; return `M${-r},0a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`; }
+  const siteName = (id) => { const s = byId(rows('wl_sites'), id); return s ? s.name : id; };
+  function setView(v) { ST.view = v; document.getElementById('view-map').hidden = v !== 'map'; document.getElementById('view-site').hidden = v !== 'site'; rerunAll(); window.scrollTo && window.scrollTo(0, 0); }
+  function openSite(id) { ST.site = id; ST.evi = 0; if (typeof MS !== 'undefined') { MS.key = null; } ST.ev = 'flood'; ST.evLevel = id.startsWith('L_') ? 2 : 1; document.getElementById('ev-flood').setAttribute('aria-pressed', 'true'); document.getElementById('ev-drought').setAttribute('aria-pressed', 'false'); setView('site'); }
+  const NAMES = ['wt_gate', 'lead', 'week', 'map', 'legend', 'watch', 's_name', 's_sub', 's_badges', 's_kpis', 'recent_note', 'recent', 'thresholds', 'quality', 'val_note', 'weekly', 'qq_wrap', 'qq', 'ev_table', 'ev_chart', 'ev_note', 'wt_kpis', 'wt_note', 'wt_recent', 'wt_scatter', 'wt_month', 'wt_weekly', 'mitig_intro', 'mitig_ctl', 'mitig_sum', 'mitig_charts', 'legal'];
+  function rerunAll() { NAMES.forEach((n) => { try { dash.draw(n); } catch (e) {} }); }
+
+  // ---- controls (listeners only)
+  const inDate = document.getElementById('in-date');
+  inDate.addEventListener('change', () => { ST.date = inDate.value || null; rerunAll(); });
+  function seg(ids, key, vals) { ids.forEach((id, i) => document.getElementById(id).addEventListener('click', () => { ST[key] = vals[i]; ids.forEach((o, j) => document.getElementById(o).setAttribute('aria-pressed', i === j ? 'true' : 'false')); rerunAll(); })); }
+  seg(['mode-state', 'mode-unc', 'mode-wt', 'mode-rwt', 'mode-rq'], 'mode', ['state', 'unc', 'wt', 'rwt', 'rq']);
+  ['fr', 'en'].forEach((l) => document.getElementById('lang-' + l).addEventListener('click', () => { ST.lang = l; ['fr', 'en'].forEach((o) => document.getElementById('lang-' + o).setAttribute('aria-pressed', o === l ? 'true' : 'false')); translateStatic(); rerunAll(); }));
+  seg(['span-30', 'span-150', 'span-365', 'span-1825', 'span-0'], 'span', [30, 150, 365, 1825, 0]);
+  seg(['kind-all', 'kind-lake', 'kind-river'], 'kind', ['all', 'lake', 'river']);
+  document.getElementById('btn-back').addEventListener('click', () => setView('map'));
+  document.getElementById('ev-flood').addEventListener('click', () => { ST.ev = 'flood'; ST.evi = 0; MS.key = null; document.getElementById('ev-flood').setAttribute('aria-pressed', 'true'); document.getElementById('ev-drought').setAttribute('aria-pressed', 'false'); rerunAll(); });
+  document.getElementById('ev-drought').addEventListener('click', () => { ST.ev = 'drought'; ST.evi = 0; MS.key = null; document.getElementById('ev-flood').setAttribute('aria-pressed', 'false'); document.getElementById('ev-drought').setAttribute('aria-pressed', 'true'); rerunAll(); });
+
+  // ================= MAP VIEW
+  reg('lead', (el) => {
+    const st = rows('wl_status'), sites = rows('wl_sites'); if (!st || !sites) { el.textContent = '—'; return; }
+    const d = curDate(); inDate.value = d;
+    const cnt = { flood: 0, low: 0, n: 0, lakesFlood: 0, lakesLow: 0 };
+    sites.forEach((s) => { const c = stateOf(s.id, d); if ('1234'.includes(c)) { cnt.flood++; if (s.kind === 'lake') cnt.lakesFlood++; } else if ('abc'.includes(c)) { cnt.low++; if (s.kind === 'lake') cnt.lakesLow++; } else if (c === 'n') cnt.n++; });
+    const worst = sites.map((s) => [s, stateOf(s.id, d)]).filter((x) => SEV[x[1]] >= 5).sort((a, b) => SEV[b[1]] - SEV[a[1]]);
+    el.textContent = `Le ${FR(parse(d))} : ${cnt.flood} site${cnt.flood > 1 ? 's' : ''} au-dessus d'un seuil d'alerte de crue, ${cnt.low} en situation d'étiage (dont ${cnt.lakesLow} lac${cnt.lakesLow > 1 ? 's' : ''}), sur ${sites.length - cnt.n} sites mesurés (${sites.filter((s) => s.kind === 'river').length} stations de rivière et ${sites.filter((s) => s.kind === 'lake').length} lacs).` + (worst.length ? ` Le plus élevé : ${worst[0][0].name}.` : '');
+  });
+
+  reg('week', (el) => {
+    const st = rows('wl_status'), sites = rows('wl_sites'); if (!st || !sites) { el.textContent = '—'; return; }
+    el.replaceChildren();
+    const end = lastDate();
+    for (let k = 6; k >= 0; k--) {
+      const d = addDays(end, -k), b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', d === curDate() ? 'true' : 'false'); b.title = FR(parse(d));
+      const t = document.createElement('div'); t.textContent = wk[ST.lang][parse(d).getUTCDay()] + ' ' + parse(d).getUTCDate(); const bar = document.createElement('span');
+      const c = { flood: 0, low: 0, ok: 0 }; sites.forEach((s) => { const x = stateOf(s.id, d); if ('1234'.includes(x)) c.flood++; else if ('abc'.includes(x)) c.low++; else c.ok++; });
+      [['flood', '#d83a30'], ['low', '#b0752c'], ['ok', '#cfd8d4']].forEach(([k2, col]) => { const i = document.createElement('i'); i.style.width = (100 * c[k2] / sites.length) + '%'; i.style.background = col; bar.appendChild(i); });
+      b.append(t, bar); b.addEventListener('click', () => { ST.date = d; rerunAll(); }); el.appendChild(b);
+    }
+  });
+
+  reg('map', (el) => {
+    const geo = rows('wl_geo'), sites = rows('wl_sites'), st = rows('wl_status');
+    if (!geo || !sites || !st) { el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton'); el.replaceChildren();
+    const W = Math.max(320, el.clientWidth || 700), X0 = 2485, X1 = 2835, Y0 = 1072, Y1 = 1300, k = W / (X1 - X0), H = (Y1 - Y0) * k;
+    const px = (x) => (x - X0) * k, py = (y) => (Y1 - y) * k;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Carte de la Suisse avec les lacs et les stations hydrométriques');
+    const line = (rings) => rings.map((r) => 'M' + r.map((p) => px(p[0]).toFixed(1) + ',' + py(p[1]).toFixed(1)).join('L') + 'Z').join('');
+    geo.filter((g) => g.type === 'border').forEach((g) => svg.append('path').attr('d', line(g.rings)).style('fill', 'var(--color-bg)').style('stroke', 'var(--cds-chart-axis, #888)').attr('stroke-width', 1));
+    const rmode0 = (ST.mode === 'rwt' || ST.mode === 'rq') && !!rows('wl_rivers');
+    const open1 = (paths) => paths.map((r) => 'M' + r.map((p) => px(p[0]).toFixed(1) + ',' + py(p[1]).toFixed(1)).join('L')).join('');
+    (rmode0 ? [] : geo.filter((g) => g.type === 'river')).sort((a, b) => a.cls - b.cls).forEach((g) => svg.append('path').attr('d', open1(g.paths)).attr('fill', 'none').style('stroke', 'var(--cds-chart-river, #5b9bc7)').attr('stroke-width', [0.7, 1.2, 2.0][g.cls]).attr('opacity', [0.6, 0.85, 1][g.cls]).attr('stroke-linejoin', 'round'));
+    const d0 = curDate(), RV = rows('wl_rivers'), rmode = ST.mode === 'rwt' || ST.mode === 'rq';
+    if (rmode && RV) {
+      const dm = parse(d0) > parse('2026-11-30') ? '2026-11-30' : d0, i0 = Math.round((parse(dm) - parse(RV_START)) / 864e5), rc = (r) => { const ch = (ST.mode === 'rwt' ? r.t : r.r)[i0]; return !ch || ch === '~' ? null : ch.charCodeAt(0) - 48; };
+      const qCol = d3.scaleLinear().domain([-3, -1.5, 0, 1.5, 3]).range(['#b2182b', '#ef8a62', '#f0f0f0', '#67a9cf', '#2166ac']).clamp(true);
+      const colR = (r) => { const c = rc(r); return c == null ? '#d0d0d0' : ST.mode === 'rwt' ? wtColor(c / 2) : qCol(c / 8 - 3); };
+      const tipR = (r) => { const c = rc(r), qq = r.q[i0], tv = r.t[i0]; return [(r.n || 'Cours d\'eau sans nom') + ' · bassin ' + NF(r.a, 0) + ' km² · ' + FR(parse(dm)) + (dm !== d0 ? ' (dernier jour modélisé)' : ''), (qq && qq !== '~' ? 'débit modélisé (naturel) ' + NF(Math.pow(10, (qq.charCodeAt(0) - 48) / 12 - 3), 2) + ' m³/s' : 'pas de débit modélisé'), (tv && tv !== '~' ? 'température modélisée ' + NF((tv.charCodeAt(0) - 48) / 2, 1) + ' °C' : 'pas de température modélisée')]; };
+      RV.slice().sort((a, b) => a.a - b.a).forEach((r) => { svg.append('path').attr('d', open1(typeof r.p === 'string' ? JSON.parse(r.p) : r.p)).attr('fill', 'none').style('stroke', colR(r)).attr('stroke-width', r.a < 300 ? 1 : r.a < 3000 ? 1.8 : 2.8).attr('stroke-linecap', 'round').on('mousemove', (e) => showTip(el, e, tipR(r))).on('mouseleave', () => hideTip(el)); });
+    }
+    const d = curDate(), byPoly = {}; sites.filter((s) => s.kind === 'lake' && s.poly).forEach((s) => (byPoly[s.poly] = s));
+    const wtv = (s) => wtAt(s.id, d), colorOf = (s) => ST.mode === 'rwt' || ST.mode === 'rq' ? '#ffffff' : ST.mode === 'unc' ? UNC[s.unc] : ST.mode === 'wt' ? (s.kind === 'lake' ? '#e4e4e4' : (wtv(s) == null ? '#e4e4e4' : wtColor(wtv(s)))) : COL[stateOf(s.id, d)];
+    const tipOf = (s) => ST.mode === 'rwt' || ST.mode === 'rq' ? 'station de mesure : cliquer pour la fiche' : ST.mode === 'unc' ? UNCLAB[s.unc] : ST.mode === 'wt' ? (s.kind === 'lake' ? 'pas de température dans cette version' : wtv(s) == null ? 'pas de mesure de température' : 'eau à ' + NF(wtv(s), 0) + ' °C (moyenne journalière)') : LAB[stateOf(s.id, d)];
+    const show = (s) => ST.kind === 'all' || ST.kind === s.kind;
+    geo.filter((g) => g.type === 'lake').forEach((g) => {
+      const s = byPoly[g.name], p = svg.append('path').attr('d', line(g.rings)).style('stroke', 'var(--cds-chart-axis, #888)').attr('stroke-width', 0.6);
+      if (s && show(s)) { p.attr('fill', colorOf(s)).style('cursor', 'pointer').attr('tabindex', 0).attr('role', 'button').attr('aria-label', 'Lac ' + s.name).on('click', () => openSite(s.id)).on('keydown', (e) => { if (e.key === 'Enter') openSite(s.id); })
+        .on('mousemove', (e) => showTip(el, e, [s.name, tipOf(s)])).on('mouseleave', () => hideTip(el)); }
+      else p.style('fill', 'var(--cds-chart-grid, #cfe3ee)').attr('opacity', 0.7);
+    });
+    // lake markers for small lakes (always visible): circle at representative point
+    sites.filter((s) => s.kind === 'lake' && show(s)).forEach((s) => {
+      const c = ST.mode === 'unc' ? 'unc' : stateOf(s.id, d), g = svg.append('g').attr('transform', `translate(${px(s.x)},${py(s.y)})`).style('cursor', 'pointer');
+      g.append('rect').attr('x', -6).attr('y', -6).attr('width', 12).attr('height', 12).attr('rx', 2).attr('fill', colorOf(s)).style('stroke', 'var(--color-fg)').attr('stroke-width', 1.2);
+      g.on('click', () => openSite(s.id)).on('mousemove', (e) => showTip(el, e, [s.name + ' (lac)', tipOf(s)])).on('mouseleave', () => hideTip(el));
+    });
+    const rivers = sites.filter((s) => s.kind === 'river' && show(s)).sort((a, b) => SEV[stateOf(a.id, d)] - SEV[stateOf(b.id, d)]);
+    rivers.forEach((s) => {
+      const c = stateOf(s.id, d), shape = ST.mode !== 'state' ? 'circle' : shapeOf(c), r = 3.8 + Math.min(3, Math.sqrt(s.area || 10) / 25);
+      svg.append('path').attr('transform', `translate(${px(s.x)},${py(s.y)})`).attr('d', symPath(shape, r)).attr('fill', colorOf(s)).style('stroke', 'var(--color-fg)').attr('stroke-width', ST.mode !== 'state' || c !== '0' ? 0.9 : 0.4).style('cursor', 'pointer')
+        .attr('tabindex', 0).attr('role', 'button').attr('aria-label', s.name)
+        .on('click', () => openSite(s.id)).on('keydown', (e) => { if (e.key === 'Enter') openSite(s.id); })
+        .on('mousemove', (e) => showTip(el, e, [s.name, tipOf(s), ST.mode === 'wt' ? (s.wt_rmse != null ? 'erreur du modèle de température ' + NF(s.wt_rmse, 1) + ' °C' : '') : (s.nse != null ? 'NSE ' + NF(s.nse, 2) : 'non évalué')])).on('mouseleave', () => hideTip(el));
+    });
+  });
+
+  reg('legend', (el) => {
+    el.replaceChildren();
+    if (ST.mode === 'rwt') { [0, 5, 10, 15, 20, 25].forEach((v) => { const b = document.createElement('b'); b.append(swatch(wtColor(v), 'circle'), document.createTextNode(v + ' °C')); el.appendChild(b); }); const m = document.createElement('b'); m.append(document.createTextNode('Température modélisée de tous les cours d\'eau de plus de 30 km².')); el.appendChild(m); return; }
+    if (ST.mode === 'rq') { [['#b2182b', 'très bas (÷8)'], ['#ef8a62', 'bas'], ['#f0f0f0', 'médiane du jour'], ['#67a9cf', 'haut'], ['#2166ac', 'très haut (×8)']].forEach(([c, t]) => { const b = document.createElement('b'); b.append(swatch(c, 'circle'), document.createTextNode(t)); el.appendChild(b); }); const m = document.createElement('b'); m.append(document.createTextNode('Débit modélisé (naturel) par rapport à la médiane du même jour 1999-2025.')); el.appendChild(m); return; }
+    if (ST.mode === 'wt') { [0, 5, 10, 15, 20, 25].forEach((v) => { const b = document.createElement('b'); b.append(swatch(wtColor(v), 'circle'), document.createTextNode(v + ' °C')); el.appendChild(b); }); const m = document.createElement('b'); m.append(swatch('#e4e4e4', 'circle'), document.createTextNode('pas de mesure. Température moyenne journalière OFEV (69 à 78 stations).')); el.appendChild(m); return; }
+    const items = ST.mode === 'unc' ? [1, 2, 3].map((u) => [UNC[u], 'circle', UNCLAB[u]]) : [['0', 'circle'], ['1', 'up'], ['2', 'up'], ['3', 'up'], ['4', 'up'], ['a', 'down'], ['b', 'down'], ['c', 'down'], ['n', 'circle']].map(([c, sh]) => [COL[c], sh, LAB[c]]);
+    items.forEach(([c, sh, t]) => { const b = document.createElement('b'); b.append(swatch(c, sh), document.createTextNode(t)); el.appendChild(b); });
+    const m = document.createElement('b'); m.append(document.createTextNode(ST.mode === 'unc' ? 'Carré ou surface : lac. Rond : station de rivière.' : 'Carré ou surface : lac. Triangle haut : crue, bas : étiage.')); el.appendChild(m);
+  });
+
+  reg('watch', (el) => {
+    const sites = rows('wl_sites'), st = rows('wl_status'); if (!sites || !st) { el.textContent = '—'; return; }
+    el.replaceChildren(); const d = curDate();
+    const list = sites.map((s) => ({ s, c: stateOf(s.id, d) })).filter((x) => SEV[x.c] >= 1).sort((a, b) => SEV[b.c] - SEV[a.c] || (b.s.area || 0) - (a.s.area || 0)).slice(0, 40);
+    if (!list.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Aucun site en alerte ce jour.'; el.appendChild(p); return; }
+    list.forEach(({ s, c }) => {
+      const b = document.createElement('button'); b.type = 'button'; const sw = document.createElement('span'); sw.append(swatch(COL[c], shapeOf(c)));
+      const n = document.createElement('span'); n.textContent = s.name; const m = document.createElement('small'); m.textContent = s.kind === 'lake' ? 'lac' : 'rivière';
+      b.append(sw, n, m); b.title = LAB[c]; b.addEventListener('click', () => openSite(s.id)); el.appendChild(b);
+    });
+  });
+
+  // ================= SITE VIEW
+  const cur = () => byId(rows('wl_sites'), ST.site);
+  reg('s_name', (el) => { const s = cur(); el.textContent = s ? s.name : '—'; });
+  reg('s_sub', (el) => {
+    const s = cur(); if (!s) { el.textContent = '—'; return; }
+    el.textContent = s.kind === 'lake' ? `Lac · surface ${NF(s.area, 1)} km² · ${s.has_outflow ? 'débit de sortie mesuré' : 'débit de sortie non mesuré par l\'OFEV'}` : `${s.river || 'Rivière'} · bassin ${NF(s.area, 0)} km² · altitude moyenne ${NF(s.alt, 0)} m` + (s.glac > 0.02 ? ` · glaciers ${NF(100 * s.glac, 0)} %` : '') + (s.hp > 0.1 ? ' · influence hydroélectrique' : '');
+  });
+  reg('s_badges', (el) => {
+    const s = cur(); if (!s) { el.textContent = '—'; return; } el.replaceChildren();
+    const c = stateOf(s.id, curDate()), a = document.createElement('span'); a.className = 'pill'; a.append(swatch(COL[c], shapeOf(c)), document.createTextNode(LAB[c]));
+    const b = document.createElement('span'); b.className = 'pill'; b.append(swatch(UNC[s.unc], 'circle'), document.createTextNode(UNCLAB[s.unc])); el.append(a, b);
+  });
+  reg('s_kpis', (el) => {
+    const s = cur(), rc = rows('wl_recent'); if (!s || !rc) { el.textContent = '—'; return; }
+    const r = byId(rc, s.id); if (!r) { el.textContent = 'Pas de donnée récente'; return; } el.replaceChildren();
+    const key = s.kind === 'lake' ? 'level' : 'q', v = r[key], n = v.length; const last = v[n - 1], w = v[n - 8];
+    const idx = n - 1 + dayIndex(r.end, curDate()); const x = idx >= 0 && idx < n ? v[idx] : null;
+    const unit = s.kind === 'lake' ? 'm s.m.' : 'm³/s', nd = s.kind === 'lake' ? 2 : (x != null && x < 10 ? 2 : 1);
+    const hi = s.thr_flood.find((t) => t != null), lo = s.thr_low[0];
+    const tile = (val, lab) => { const d = document.createElement('div'); d.className = 'card kpi'; const a = document.createElement('div'); a.className = 'v'; a.textContent = val; const b = document.createElement('div'); b.className = 'l'; b.textContent = lab; d.append(a, b); el.appendChild(d); };
+    tile(NF(x, nd), (s.kind === 'lake' ? 'Niveau' : 'Débit') + ' le ' + FR(parse(curDate())) + ' (' + unit + ')');
+    if (w != null && last != null) tile((last - w >= 0 ? '+' : '') + NF(last - w, s.kind === 'lake' ? 2 : 1), 'Variation sur 7 jours (' + unit + ')');
+    if (hi != null && x != null) tile(NF(hi - x, s.kind === 'lake' ? 2 : (hi - x < 10 ? 2 : 0)), 'Marge sous le premier seuil de crue (' + unit + ')');
+    if (s.kind === 'river' && lo != null && x != null) tile(NF(x / lo, 2), 'Rapport au Q347 (1 = seuil)');
+    if (s.kind === 'lake' && s.q_realistic_max != null) tile(NF(s.q_realistic_max, 0), 'Débit de sortie maximal réaliste (m³/s)');
+  });
+
+  function thresholdsFor(s) {
+    const L = [];
+    const fl = s.thr_flood || []; ['Danger modéré (degré 2)', 'Danger marqué (degré 3)', 'Danger fort (degré 4)', 'Danger très fort (degré 5)'].forEach((n, i) => { if (fl[i] != null) L.push({ kind: 'flood', i, label: n, v: fl[i], col: COL['1234'[i]] }); });
+    if (s.kind === 'river') {
+      const lo = s.thr_low || []; [['Étiage : Q347 (base du débit résiduel)', 0], ['Étiage marqué : NM7Q période de retour 2 ans', 1], ['Étiage sévère : NM7Q période de retour 10 ans', 2]].forEach(([n, i]) => { if (lo[i] != null) L.push({ kind: 'low', i, label: n, v: lo[i], col: COL['abc'[i]] }); });
+    }
+    return L;
+  }
+
+  reg('thresholds', (el) => {
+    const s = cur(); if (!s) { el.textContent = '—'; return; } el.replaceChildren();
+    const u = s.unit, tb = document.createElement('table'), th = document.createElement('thead'), tr = document.createElement('tr');
+    ['Seuil', 'Valeur (' + u + ')', 'Source'].forEach((h) => { const c = document.createElement('th'); c.textContent = h; tr.appendChild(c); }); th.appendChild(tr); tb.appendChild(th);
+    const body = document.createElement('tbody'); const add = (a, b, c) => { const r = document.createElement('tr'); [a, b, c].forEach((t) => { const d = document.createElement('td'); d.textContent = t; r.appendChild(d); }); body.appendChild(r); };
+    const dd = s.kind === 'lake' ? 2 : 1;
+    thresholdsFor(s).filter((x) => x.kind === 'flood').forEach((x) => add('Max · ' + x.label, NF(x.v, dd), 'Seuils d\'alerte OFEV'));
+    if (s.kind === 'river') {
+      thresholdsFor(s).filter((x) => x.kind === 'low').forEach((x) => add('Min · ' + x.label, NF(x.v, 2), x.i === 0 ? 'Q347 : 5e percentile annuel moyen, 1999-2026' : (s.thr_source && s.thr_source.nq === 'official' ? 'Fiche OFEV NM7Q (bornée au Q347)' : 'Empirique 1999-2026 (fiche OFEV absente ou incohérente)')));
+      Object.keys(s.hq || {}).forEach((T) => add('Crue de période de retour ' + T + ' ans', NF(s.hq[T][0], 0) + ' (' + NF(s.hq[T][1], 0) + ' à ' + NF(s.hq[T][2], 0) + ')', 'Fiche OFEV HQ (pointe instantanée)'));
+      ['30', '100'].forEach((T) => { if (s.nq && s.nq[T]) add('Étiage NM7Q de ' + T + ' ans', NF(s.nq[T][0], 2) + ' (' + NF(s.nq[T][1], 2) + ' à ' + NF(s.nq[T][2], 2) + ')', 'Fiche OFEV NM7Q'); });
+    } else {
+      add('Min · Étiage (p5 saisonnier)', 'selon le jour de l\'année', 'Percentile 5 % du niveau 1999-2025 pour ce jour');
+      add('Min · Étiage sévère (record bas)', 'selon le jour de l\'année', 'Minimum 1999-2025 pour ce jour');
+      if (s.q_outflow_alert) s.q_outflow_alert.forEach((v, i) => { if (v != null) add('Débit de sortie, ' + ['modéré', 'marqué', 'fort', 'très fort'][i], NF(v, 0) + ' m³/s', 'Seuils d\'alerte OFEV de la station aval'); });
+      if (s.q_realistic_max != null) add('Débit de sortie maximal réaliste', NF(s.q_realistic_max, 0) + ' m³/s', '99e percentile du débit aux niveaux les plus hauts (1985-2026)');
+    }
+    tb.appendChild(body); el.appendChild(tb);
+    if (!s.thr_flood || s.thr_flood.every((x) => x == null)) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Pas de seuil d\'alerte OFEV pour ce site : la crue est évaluée sur les périodes de retour quand elles existent.'; el.appendChild(p); }
+  });
+
+  reg('quality', (el) => {
+    const s = cur(); if (!s) { el.textContent = '—'; return; } el.replaceChildren();
+    const P = (t) => { const p = document.createElement('p'); p.textContent = t; p.style.marginBottom = '4px'; el.appendChild(p); return p; };
+    const head = P(UNCLAB[s.unc]); head.style.fontWeight = '500';
+    if (s.kind === 'river') {
+      if (s.nse != null) { P(`NSE ${NF(s.nse, 2)} sur le débit, ${NF(s.nse_log, 2)} sur le log du débit (étiages), KGE ${NF(s.kge, 2)}, biais de volume ${NF(s.vol_bias, 1)} % (modèle régional, validation croisée par blocs spatiaux : la station n'a pas servi à l'entraînement du modèle utilisé pour elle).`);
+        if (s.nse_cal != null) P(`Avec calibration locale sur l'historique de la station (calage jusqu'en 2023, test 2024-2026) : NSE ${NF(s.nse_cal, 2)} sur le débit, ${NF(s.nse_log_cal, 2)} sur le log du débit, biais de volume ${NF(s.vol_bias_cal, 1)} % (modèle régional seul sur la même période : NSE ${NF(s.nse_hold, 2)}).`);
+        if (s.peak_err_pct != null) P(`Pointe des crues : erreur médiane ${s.peak_err_pct > 0 ? '+' : ''}${NF(s.peak_err_pct, 0)} % sur ${s.n_events_mod} événements.`); }
+      else P('Station hors du domaine d\'entraînement (bassin fortement régulé, dérivé ou lien bassin-station douteux) : le modèle donne un débit naturel qui n\'est pas comparable à la mesure.');
+      if (s.wt_rmse != null) P(`Température de l'eau : erreur typique ${NF(s.wt_rmse, 1)} °C en validation croisée` + (s.wt_rmse_cal != null ? `, ${NF(s.wt_rmse_cal, 1)} °C avec calibration locale (test 2024-2026, modèle régional seul : ${NF(s.wt_rmse_hold, 1)} °C).` : '.'));
+    } else {
+      if (s.nse != null) P(`Apport estimé (stations jaugées + modèle) contre apport déduit du bilan : NSE hebdomadaire ${NF(s.nse, 2)}, biais ${NF(s.vol_bias, 1)} %.`);
+      else P('Pas de validation possible : ni débit de sortie mesuré, ni bilan complet.');
+      P('Le bilan inclut l\'évaporation (formule de Simstrat, incertitude d\'environ 30 %) et la pluie sur le lac (RhiresD jusqu\'en 2025, climatologie ensuite).');
+    }
+    const d = document.createElement('details'); const sm = document.createElement('summary'); sm.textContent = 'Comment lire ces scores'; d.appendChild(sm);
+    const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'NSE : 1 = parfait, 0 = pas mieux que la moyenne. Le NSE du log pèse les étiages, le NSE simple pèse les crues. Biais de volume : écart relatif du volume écoulé sur la période. Ces scores sont calculés sur des stations non vues à l\'entraînement.'; d.appendChild(p); el.appendChild(d);
+  });
+
+  // ---- chart helpers
+  function frame(el, h, mt, ml) { const W = Math.max(300, el.clientWidth || 600), H = h || 260; return { W, H, m: { t: mt || 10, r: 12, b: 24, l: ml || 48 } }; }
+  function axes(svg, x, y, f, fmtY) { const gx = svg.append('g').attr('transform', `translate(0,${f.H - f.m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(f.W / 90))).tickSizeOuter(0)); const gy = svg.append('g').attr('transform', `translate(${f.m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(fmtY || ((v) => v)).tickSizeOuter(0)); svg.selectAll('.domain').style('stroke', 'var(--cds-chart-axis, #999)'); svg.selectAll('.tick line').style('stroke', 'var(--cds-chart-grid, #ddd)'); svg.selectAll('.tick text').style('fill', 'var(--cds-text-secondary)').style('font-size', '11px'); }
+
+  reg('recent_note', (el) => { el.textContent = "Ligne : mesure. Bande grise : 10e à 90e percentile 1999-2025. Rouge : modèle régional. Vert : modèle calibré. Zone ombrée : semaine en cours."; });
+
+  reg('recent', (el) => {
+    const s = cur(), rc = rows('wl_recent'); if (!s || !rc) { el.textContent = '—'; return; }
+    const r0 = byId(rc, s.id); el.classList.remove('dash-skeleton'); el.replaceChildren(); if (!r0) { el.textContent = 'Pas de donnée récente.'; return; }
+    if (s.kind === 'river' && (ST.span > 150 || ST.span === 0)) {
+      const w = spanW(byId(rows('wl_weekly'), s.id)); if (w) {
+        const ser = [{ name: 'Mesure', vals: w.obs, color: dash.colors[0], w: 1.4 }]; if (w.mod && w.mod.some((v) => v != null)) ser.push({ name: 'Modèle régional', vals: w.mod, color: MODC, w: 1.2 }); if (w.cal && w.cal.some((v) => v != null)) ser.push({ name: 'Modèle calibré', vals: w.cal, color: '#2e7d32', w: 1.2 });
+        const t0w = parse(w.t0).getTime(); lineChart(el, { n: w.obs.length, T: (i) => new Date(t0w + i * 7 * 864e5), step: 7 * 864e5, series: ser, thr: thresholdsFor(s), unit: 'm³/s', h: 260, label: 'Moyennes hebdomadaires sur la période choisie' }); return;
+      }
+    }
+    const kk = ST.span && ST.span < 150 ? ST.span : 150, r = {}; Object.keys(r0).forEach((k) => { r[k] = Array.isArray(r0[k]) ? r0[k].slice(-kk) : r0[k]; });
+    const key = s.kind === 'lake' ? 'level' : 'q', f = frame(el, 280, 22, 52), n = r[key].length, t0 = parse(r.end).getTime() - (n - 1) * 864e5, T = (i) => new Date(t0 + i * 864e5);
+    const ok = (a) => (a || []).filter((v) => v != null), vals = r[key].map((v, i) => ({ t: T(i), v })).filter((d) => d.v != null);
+    const base = [...ok(r.p10), ...ok(r.p90), ...ok(r[key])];
+    const th = thresholdsFor(s).filter((x) => { const lo = d3.min(base), hi = d3.max(base); return x.v >= lo - (hi - lo) * 0.3 && x.v <= hi + (hi - lo) * 0.3; });
+    const all = [...base, ...ok(r.mod), ...ok(r.cal), ...th.map((x) => x.v)], lo = d3.min(all), hi = d3.max(all);
+    const x = d3.scaleTime().domain([T(0), T(n - 1)]).range([f.m.l, f.W - f.m.r]), y = d3.scaleLinear().domain([lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.05]).nice().range([f.H - f.m.b, f.m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${f.W} ${f.H}`).attr('width', f.W).attr('height', f.H).attr('role', 'img').attr('aria-label', 'Série des 150 derniers jours avec bande climatologique et seuils');
+    svg.append('rect').attr('x', x(T(n - 7))).attr('y', f.m.t).attr('width', x(T(n - 1)) - x(T(n - 7))).attr('height', f.H - f.m.b - f.m.t).style('fill', 'var(--cds-chart-grid, #ddd)').attr('opacity', 0.45);
+    axes(svg, x, y, f, (v) => NF(v, s.kind === 'lake' ? 1 : (hi < 30 ? 1 : 0)));
+    const band = d3.area().defined((d) => d.a != null && d.b != null).x((d) => x(d.t)).y0((d) => y(d.a)).y1((d) => y(d.b));
+    svg.append('path').attr('d', band(r.p10.map((a, i) => ({ t: T(i), a, b: r.p90[i] })))).style('fill', 'var(--cds-chart-muted, #bbb)').attr('opacity', 0.35);
+    th.forEach((q) => { svg.append('line').attr('x1', f.m.l).attr('x2', f.W - f.m.r).attr('y1', y(q.v)).attr('y2', y(q.v)).style('stroke', q.col).attr('stroke-width', 1.2).attr('stroke-dasharray', '5,3'); svg.append('text').attr('x', f.W - f.m.r - 2).attr('y', y(q.v) - 3).attr('text-anchor', 'end').text(q.label.split(' (')[0].split(' : ')[0]); });
+    const ln = (a) => d3.line().defined((d) => d.v != null).x((d) => x(T(d.i))).y((d) => y(d.v))(a.map((v, i) => ({ v, i })));
+    const items = [{ name: 'Mesure', color: dash.colors[0], w: 2 }, { name: 'Médiane 1999-2025', color: '#999', w: 1.2, dash: '3,3' }];
+    svg.append('path').attr('d', ln(r.p50)).attr('fill', 'none').style('stroke', '#999').attr('stroke-dasharray', '3,3');
+    if (r.mod && ok(r.mod).length) { svg.append('path').attr('d', ln(r.mod)).attr('fill', 'none').style('stroke', MODC).attr('stroke-width', 1.4); items.push({ name: 'Modèle régional', color: MODC, w: 1.4 }); }
+    if (r.cal && ok(r.cal).length) { svg.append('path').attr('d', ln(r.cal)).attr('fill', 'none').style('stroke', '#2e7d32').attr('stroke-width', 1.6); items.push({ name: 'Modèle calibré', color: '#2e7d32', w: 1.6 }); }
+    svg.append('path').attr('d', ln(r[key])).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2);
+    legend(svg, items, f.m.l + 6, 12);
+    svg.append('text').attr('x', f.W - f.m.r).attr('y', 12).attr('text-anchor', 'end').text(s.kind === 'lake' ? 'm' : 'm³/s');
+    const cd = curDate(), ci = n - 1 + dayIndex(r.end, cd); if (ci >= 0 && ci < n && r[key][ci] != null) svg.append('circle').attr('cx', x(T(ci))).attr('cy', y(r[key][ci])).attr('r', 4).style('fill', dash.colors[0]).style('stroke', 'var(--color-bg)').attr('stroke-width', 1.5);
+    const hov = svg.append('line').attr('y1', f.m.t).attr('y2', f.H - f.m.b).style('stroke', 'var(--cds-chart-reference, #666)').style('display', 'none'), dd = s.kind === 'lake' ? 2 : (hi < 30 ? 2 : 1);
+    svg.append('rect').attr('x', f.m.l).attr('y', f.m.t).attr('width', f.W - f.m.l - f.m.r).attr('height', f.H - f.m.t - f.m.b).attr('fill', 'transparent')
+      .on('mousemove', (ev) => { const rect = el.getBoundingClientRect(), xm = x.invert((ev.clientX - rect.left) * f.W / rect.width), i = Math.max(0, Math.min(n - 1, Math.round((xm - T(0)) / 864e5))); hov.style('display', null).attr('x1', x(T(i))).attr('x2', x(T(i)));
+        const g = (a) => a && a[i] != null ? NF(a[i], dd) : '–'; showTip(el, ev, [FR(T(i)), 'Mesure : ' + g(r[key]), 'Modèle régional : ' + g(r.mod), s.kind === 'lake' ? '' : 'Modèle calibré : ' + g(r.cal), 'Médiane du jour : ' + g(r.p50)].filter((z) => z)); })
+      .on('mouseleave', () => { hov.style('display', 'none'); hideTip(el); });
+  });
+  reg('qq_wrap', (el) => { const s = cur(), w = s && byId(rows('wl_weekly'), s.id); el.style.display = s && s.kind === 'river' && w && w.qq ? '' : 'none'; });
+  reg('qq', (el) => {
+    const s = cur(), w = s && byId(rows('wl_weekly'), s.id); if (!s || !w || !w.qq) { el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton'); el.replaceChildren(); const Q = w.qq, f = frame(el, 300, 14, 46), side = Math.min(f.W, 360);
+    const all = [...Q.o, ...Q.m, ...(Q.c || [])].filter((v) => v != null && v > 0), lo = d3.min(all) / 1.3, hi = d3.max(all) * 1.3;
+    const x = d3.scaleLog().domain([lo, hi]).range([f.m.l, side - 12]), y = d3.scaleLog().domain([lo, hi]).range([f.H - f.m.b, f.m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${side} ${f.H}`).attr('width', side).attr('height', f.H).attr('role', 'img').attr('aria-label', 'Quantiles du modèle contre quantiles de la mesure');
+    const fmt = (v) => NF(v, v < 1 ? 2 : v < 10 ? 1 : 0);
+    svg.append('g').attr('transform', `translate(0,${f.H - f.m.b})`).call(d3.axisBottom(x).ticks(4, '~g').tickSizeOuter(0)); svg.append('g').attr('transform', `translate(${f.m.l},0)`).call(d3.axisLeft(y).ticks(4, '~g').tickSizeOuter(0));
+    svg.selectAll('.tick text').style('fill', 'var(--cds-text-secondary)').style('font-size', '11px'); svg.selectAll('.domain,.tick line').style('stroke', 'var(--cds-chart-axis, #999)');
+    svg.append('line').attr('x1', x(lo)).attr('y1', y(lo)).attr('x2', x(hi)).attr('y2', y(hi)).style('stroke', 'var(--cds-chart-reference, #666)').attr('stroke-dasharray', '4,3');
+    const draw = (a, col) => { if (!a) return; const pts = Q.o.map((o, i) => [o, a[i]]).filter((p) => p[0] > 0 && p[1] > 0);
+      svg.append('path').attr('d', d3.line().x((p) => x(p[0])).y((p) => y(p[1]))(pts)).attr('fill', 'none').style('stroke', col).attr('stroke-width', 1.2);
+      svg.selectAll('.q' + col.slice(1)).data(pts).enter().append('circle').attr('cx', (p) => x(p[0])).attr('cy', (p) => y(p[1])).attr('r', 2.6).style('fill', col).on('mousemove', (ev, p) => showTip(el, ev, ['Mesure : ' + fmt(p[0]) + ' m³/s', 'Modèle : ' + fmt(p[1]) + ' m³/s'])).on('mouseleave', () => hideTip(el)); };
+    draw(Q.m, MODC); draw(Q.c, '#2e7d32');
+    legend(svg, [{ name: 'Modèle régional', color: MODC, w: 1.4 }, ...(Q.c ? [{ name: 'Modèle calibré', color: '#2e7d32', w: 1.6 }] : []), { name: 'Idéal (1:1)', color: '#666', dash: '4,3', w: 1.2 }], f.m.l + 6, 12 + 12);
+    svg.append('text').attr('x', (f.m.l + side) / 2).attr('y', f.H - 2).attr('text-anchor', 'middle').text('Mesure (m³/s), quantiles de 1 % à 99,9 %'); svg.append('text').attr('transform', `translate(11,${f.H / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Modèle (m³/s)');
+  });
+  reg('val_note', (el) => { const s = cur(); el.textContent = !s ? '—' : s.kind === 'lake' ? 'Apport au lac, moyennes hebdomadaires : bilan et estimation.' : 'Moyennes hebdomadaires : mesure et modèle.'; });
+  reg('weekly', (el) => {
+    const s = cur(), wk = rows('wl_weekly'); if (!s || !wk) { el.textContent = '—'; return; }
+    const r = spanW(byId(wk, s.id)); el.classList.remove('dash-skeleton'); el.replaceChildren(); if (!r) { el.textContent = 'Pas de série.'; return; }
+    const t0 = parse(r.t0).getTime(), T = (i) => new Date(t0 + i * 7 * 864e5);
+    const A = s.kind === 'lake' ? { n: 'Apport (bilan)', a: r.Robs, m: 'Apport (stations + modèle)', b: r.Rhat } : { n: 'Mesure OFEV', a: r.obs, m: 'Modèle (débit naturel)', b: s.model_valid ? r.mod : null };
+    const ser = [[A.n, A.a, dash.colors[0]]]; if (A.b) ser.push([A.m, A.b, dash.colors[1] || '#d6604d']); if (s.kind === 'river' && s.model_valid && r.cal) ser.push(['Modèle calibré sur la station', r.cal, '#2e7d32']);
+    const f = frame(el, 260, 24, 52), all = ser.flatMap((x) => x[1].filter((v) => v != null)), hi = d3.max(all) || 1;
+    const x = d3.scaleTime().domain([T(0), T(r.obs ? r.obs.length - 1 : A.a.length - 1)]).range([f.m.l, f.W - f.m.r]), y = d3.scaleLinear().domain([0, hi * 1.05]).nice().range([f.H - f.m.b, f.m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${f.W} ${f.H}`).attr('width', f.W).attr('height', f.H).attr('role', 'img').attr('aria-label', 'Observation et modèle, moyennes hebdomadaires');
+    axes(svg, x, y, f, (v) => NF(v, hi < 20 ? 1 : 0));
+    ser.forEach(([nm, a, c], k) => { svg.append('path').attr('d', d3.line().defined((d) => d.v != null).x((d) => x(T(d.i))).y((d) => y(d.v))(a.map((v, i) => ({ v, i })))).attr('fill', 'none').style('stroke', c).attr('stroke-width', 1.1).attr('opacity', k ? 0.9 : 1); });
+    legend(svg, ser.map(([nm, a, c], k) => ({ name: nm, color: c, w: k ? 1.4 : 1.8 })), f.m.l + 6, 14);
+    svg.append('text').attr('x', f.W - f.m.r).attr('y', 14).attr('text-anchor', 'end').text(s.kind === 'lake' ? 'm³/s' : 'm³/s');
+    const bis = d3.bisector((d) => d).center, idx = d3.range(A.a.length);
+    const hov = svg.append('line').attr('y1', f.m.t).attr('y2', f.H - f.m.b).style('stroke', 'var(--cds-chart-reference, #666)').style('display', 'none');
+    svg.append('rect').attr('x', f.m.l).attr('y', f.m.t).attr('width', f.W - f.m.l - f.m.r).attr('height', f.H - f.m.t - f.m.b).attr('fill', 'transparent')
+      .on('mousemove', (e) => { const rect = el.getBoundingClientRect(), xm = x.invert((e.clientX - rect.left) * f.W / rect.width), i = Math.max(0, Math.min(A.a.length - 1, Math.round((xm - T(0)) / (7 * 864e5)))); hov.style('display', null).attr('x1', x(T(i))).attr('x2', x(T(i))); showTip(el, e, ['Semaine du ' + FR(T(i)), ...ser.map(([nm, a]) => nm + ' : ' + NF(a[i], 1) + ' m³/s')]); })
+      .on('mouseleave', () => { hov.style('display', 'none'); hideTip(el); });
+  });
+
+  // ---- events
+  function evList(s) { const e = byId(rows('wl_events'), s.id); return e ? e[ST.ev] || [] : []; }
+  reg('ev_table', (el) => {
+    const s = cur(); if (!s || !rows('wl_events')) return; const list = evList(s);
+    el.replaceChildren(); const thead = document.createElement('thead'), tb = document.createElement('tbody'); el.append(thead, tb);
+    const tr = document.createElement('tr'); const H = ST.ev === 'flood' ? ['#', 'Date', s.kind === 'lake' ? 'Niveau max (m)' : 'Débit max (m³/s)', s.kind === 'river' ? 'Retour ≈' : 'Niveau sur seuil (cm)', s.kind === 'river' && s.model_valid ? 'Modèle (pointe)' : ''] : ['#', 'Date', s.kind === 'lake' ? 'Niveau min (m)' : 'Débit 7 j min (m³/s)', s.kind === 'lake' ? 'Écart à la normale (cm)' : 'Rapport au Q347', ''];
+    H.forEach((h) => { const th = document.createElement('th'); th.textContent = h; tr.appendChild(th); }); thead.appendChild(tr);
+    list.forEach((e, i) => {
+      const row = document.createElement('tr'); row.dataset.i = i; if (i === ST.evi) row.className = 'sel'; row.tabIndex = 0;
+      let c3 = '', c4 = '', c5 = '';
+      const c = Math.floor(e.obs.length / 2);
+      if (ST.ev === 'flood') {
+        if (s.kind === 'lake') { c4 = s.thr_flood[2] != null ? NF(100 * (e.value - s.thr_flood[2]), 0) : '—'; c3 = NF(e.value, 2); }
+        else { c3 = NF(e.value, e.value < 10 ? 2 : 0); c4 = e.T_est == null ? '—' : e.T_est <= 1 ? '< 2 ans' : '≈ ' + NF(e.T_est, 0) + ' ans'; if (e.mod) { const a = e.mod.slice(c - 3, c + 4).filter((v) => v != null), o = e.obs.slice(c - 3, c + 4).filter((v) => v != null); c5 = a.length && o.length ? ((d3.max(a) / d3.max(o) - 1) * 100 > 0 ? '+' : '') + NF((d3.max(a) / d3.max(o) - 1) * 100, 0) + ' %' : '—'; } else c5 = 'non évalué'; }
+      } else {
+        if (s.kind === 'lake') { c3 = NF(e.value, 2); c4 = NF(100 * e.anomaly_m, 0); } else { c3 = NF(e.value, e.value < 10 ? 2 : 1); c4 = s.thr_low[0] ? NF(e.value / s.thr_low[0], 2) : '—'; }
+      }
+      [String(i + 1), FR(parse(e.date)), c3, c4, c5].forEach((t) => { const td = document.createElement('td'); td.textContent = t; row.appendChild(td); });
+      row.addEventListener('click', () => { ST.evi = i; MS.key = null; ['ev_table', 'ev_chart', 'ev_note', 'mitig_ctl', 'mitig_sum', 'mitig_charts'].forEach((n) => dash.draw(n)); });
+      row.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') row.click(); });
+      tb.appendChild(row);
+    });
+  });
+  reg('ev_note', (el) => { el.textContent = ST.ev === 'flood' ? 'Pics séparés d\'au moins 20 jours, 1999-2026.' : 'Minima séparés d\'au moins 45 jours (rivières) ou 60 jours (lacs), 1999-2026.'; });
+  reg('ev_chart', (el) => {
+    const s = cur(); if (!s || !rows('wl_events')) { el.textContent = '—'; return; }
+    el.classList.remove('dash-skeleton'); el.replaceChildren(); const list = evList(s), e = list[ST.evi]; if (!e) { el.textContent = 'Pas d\'événement.'; return; }
+    const h = Math.floor(e.obs.length / 2), T = (i) => new Date(parse(e.date).getTime() + (i - h) * 864e5), f = frame(el, 270, 24, 52);
+    const sers = [['Mesure', e.obs, dash.colors[0]]]; let mdl = e.mod;
+    if (s.kind === 'lake' && e.netmod && e.out && s.area && e.obs[0] != null) { const k = 86400 / (s.area * 1e6); let v = e.obs[0]; mdl = e.obs.map((_, i) => { if (i > 0) { const nm = e.netmod[i], q = e.out[i]; v = v == null || nm == null || q == null ? null : v + (nm - q) * k; } return v; }); if (mdl.filter((v) => v != null).length < 6) mdl = null; }
+    if (mdl) sers.push(['Modèle', mdl, '#d6604d']);
+    const key = s.kind === 'lake' ? 'niveau (m)' : 'débit (m³/s)', th = thresholdsFor(s).filter((q) => (ST.ev === 'flood') === (q.kind === 'flood'));
+    const all = [...e.obs, ...(mdl || [])].filter((v) => v != null), lo = d3.min([...all, ...th.map((q) => q.v).filter((v) => Math.abs(v - d3.mean(all)) < (d3.max(all) - d3.min(all)) * 2)]), hi = d3.max([...all, ...th.map((q) => q.v).filter((v) => Math.abs(v - d3.mean(all)) < (d3.max(all) - d3.min(all)) * 2)]);
+    const x = d3.scaleTime().domain([T(0), T(e.obs.length - 1)]).range([f.m.l, f.W - f.m.r]), y = d3.scaleLinear().domain([lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.05]).nice().range([f.H - f.m.b, f.m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${f.W} ${f.H}`).attr('width', f.W).attr('height', f.H).attr('role', 'img').attr('aria-label', 'Événement du ' + e.date);
+    axes(svg, x, y, f, (v) => NF(v, s.kind === 'lake' ? 1 : (hi < 20 ? 1 : 0)));
+    th.forEach((q) => { if (q.v >= y.domain()[0] && q.v <= y.domain()[1]) { svg.append('line').attr('x1', f.m.l).attr('x2', f.W - f.m.r).attr('y1', y(q.v)).attr('y2', y(q.v)).attr('stroke', q.col).attr('stroke-dasharray', '5,3'); svg.append('text').attr('x', f.W - f.m.r - 2).attr('y', y(q.v) - 3).attr('text-anchor', 'end').text(q.label.split(' (')[0].split(' : ')[0]); } });
+    sers.forEach(([nm, a, c], k) => { svg.append('path').attr('d', d3.line().defined((d) => d.v != null).x((d) => x(T(d.i))).y((d) => y(d.v))(a.map((v, i) => ({ v, i })))).attr('fill', 'none').style('stroke', c).attr('stroke-width', k ? 1.6 : 2).attr('stroke-dasharray', k ? '4,2' : null); });
+    legend(svg, sers.map(([nm, a, c], k) => ({ name: nm, color: c, w: k ? 1.6 : 2, dash: k ? '4,2' : null })), f.m.l + 6, 14);
+    svg.append('text').attr('x', f.W - f.m.r).attr('y', 14).attr('text-anchor', 'end').text(FR(parse(e.date)) + ' · ' + key);
+    const hov = svg.append('line').attr('y1', f.m.t).attr('y2', f.H - f.m.b).style('stroke', 'var(--cds-chart-reference, #666)').style('display', 'none');
+    svg.append('rect').attr('x', f.m.l).attr('y', f.m.t).attr('width', f.W - f.m.l - f.m.r).attr('height', f.H - f.m.t - f.m.b).attr('fill', 'transparent')
+      .on('mousemove', (ev) => { const rect = el.getBoundingClientRect(), xm = x.invert((ev.clientX - rect.left) * f.W / rect.width), i = Math.max(0, Math.min(e.obs.length - 1, Math.round((xm - T(0)) / 864e5) + 0)); hov.style('display', null).attr('x1', x(T(i))).attr('x2', x(T(i))); showTip(el, ev, [FR(T(i)), ...sers.map(([nm, a]) => nm + ' : ' + NF(a[i], s.kind === 'lake' ? 3 : 2))]); })
+      .on('mouseleave', () => { hov.style('display', 'none'); hideTip(el); });
+  });
+
+  // ---- generic line chart (used by the temperature and mitigation panels)
+  function lineChart(el, o) {
+    el.classList.remove('dash-skeleton'); el.replaceChildren();
+    const f = frame(el, o.h || 190, 20, 50), n = o.n, T = o.T;
+    const th = (o.thr || []);
+    const all = o.series.flatMap((x) => x.vals.filter((v) => v != null));
+    if (!all.length) { el.textContent = 'Pas de donnée.'; return; }
+    let lo = d3.min(all), hi = d3.max(all); const span = Math.max(hi - lo, 1e-6);
+    th.forEach((q) => { if (q.v > lo - span * 0.6 && q.v < hi + span * 0.6) { lo = Math.min(lo, q.v); hi = Math.max(hi, q.v); } });
+    if (o.y0 != null) lo = Math.min(lo, o.y0);
+    const x = d3.scaleTime().domain([T(0), T(n - 1)]).range([f.m.l, f.W - f.m.r]), y = d3.scaleLinear().domain([lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.08]).nice().range([f.H - f.m.b, f.m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${f.W} ${f.H}`).attr('width', f.W).attr('height', f.H).attr('role', 'img').attr('aria-label', o.label || o.title || 'Graphique');
+    if (o.shade) svg.append('rect').attr('x', x(T(o.shade[0]))).attr('y', f.m.t).attr('width', Math.max(2, x(T(o.shade[1])) - x(T(o.shade[0])))).attr('height', f.H - f.m.b - f.m.t).style('fill', 'var(--cds-chart-grid, #ddd)').attr('opacity', 0.55);
+    axes(svg, x, y, f, (v) => NF(v, o.dec != null ? o.dec : (hi - lo < 3 ? 2 : hi - lo < 30 ? 1 : 0)));
+    th.forEach((q) => { if (q.v >= y.domain()[0] && q.v <= y.domain()[1]) { svg.append('line').attr('x1', f.m.l).attr('x2', f.W - f.m.r).attr('y1', y(q.v)).attr('y2', y(q.v)).style('stroke', q.col).attr('stroke-dasharray', '5,3'); svg.append('text').attr('x', f.W - f.m.r - 2).attr('y', y(q.v) - 3).attr('text-anchor', 'end').text(q.label); } });
+    o.series.forEach((sr, k) => {
+      svg.append('path').attr('d', d3.line().defined((d) => d.v != null).x((d) => x(T(d.i))).y((d) => y(d.v))(sr.vals.map((v, i) => ({ v, i })))).attr('fill', 'none').style('stroke', sr.color).attr('stroke-width', sr.w || 2).attr('stroke-dasharray', sr.dash || null).attr('opacity', sr.op || 1);
+    });
+    legend(svg, o.series.map((sr) => ({ name: sr.name, color: sr.color, w: sr.w || 2, dash: sr.dash })), f.m.l + 6, 12);
+    if (o.unit) svg.append('text').attr('x', f.W - f.m.r).attr('y', 12).attr('text-anchor', 'end').text(o.unit);
+    const hov = svg.append('line').attr('y1', f.m.t).attr('y2', f.H - f.m.b).style('stroke', 'var(--cds-chart-reference, #666)').style('display', 'none');
+    svg.append('rect').attr('x', f.m.l).attr('y', f.m.t).attr('width', f.W - f.m.l - f.m.r).attr('height', f.H - f.m.t - f.m.b).attr('fill', 'transparent')
+      .on('mousemove', (ev) => { const rect = el.getBoundingClientRect(), xm = x.invert((ev.clientX - rect.left) * f.W / rect.width), i = Math.max(0, Math.min(n - 1, Math.round((xm - T(0)) / (o.step || 864e5)))); hov.style('display', null).attr('x1', x(T(i))).attr('x2', x(T(i))); showTip(el, ev, [FR(T(i)), ...o.series.map((sr) => sr.name + ' : ' + NF(sr.vals[i], o.dec != null ? o.dec : 2) + (o.unit ? ' ' + o.unit : ''))]); })
+      .on('mouseleave', () => { hov.style('display', 'none'); hideTip(el); });
+  }
+  // legend: a short line sample in the series style, then its name (items: {name, color, w, dash})
+  function legend(svg, items, x0, y) {
+    let x = x0;
+    items.forEach((it) => {
+      svg.append('line').attr('x1', x).attr('x2', x + 18).attr('y1', y - 4).attr('y2', y - 4).style('stroke', it.color).attr('stroke-width', it.w || 2).attr('stroke-dasharray', it.dash || null);
+      const t = svg.append('text').attr('x', x + 23).attr('y', y).style('font-size', '11px').text(it.name);
+      let w = 0; try { w = t.node().getComputedTextLength(); } catch (e) { w = 0; }
+      x += 23 + (w || it.name.length * 6.2) + 16;
+    });
+  }
+  // period selector: weekly rows are cut to the last ST.span days (0 = everything)
+  function spanW(r) {
+    if (!r || !ST.span || ST.span <= 150) return r;
+    const nw = Math.max(8, Math.round(ST.span / 7)), o = {}; let len = 0; Object.keys(r).forEach((k) => { if (Array.isArray(r[k])) len = Math.max(len, r[k].length); });
+    if (len <= nw) return r;
+    Object.keys(r).forEach((k) => { o[k] = Array.isArray(r[k]) ? r[k].slice(-nw) : r[k]; });
+    o.t0 = new Date(parse(r.t0).getTime() + (len - nw) * 7 * 864e5).toISOString().slice(0, 10); return o;
+  }
+  const BASE = '#8a8a8a';
+  const wtColor = d3.scaleLinear().domain([0, 8, 14, 20, 26]).range(['#2c7bb6', '#8ec3df', '#ffffbf', '#fdae61', '#d7191c']).clamp(true);
+  function wtAt(id, date) { const row = byId(rows('wl_status'), id); if (!row || !row.wt) return null; const c = row.wt[dayIndex(row.start, date)]; return !c || c === 'n' ? null : c.charCodeAt(0) - 65; }
+
+  // ---- temperature card
+  reg('wt_gate', (el) => { const s = cur(), c = document.getElementById('card-wt'); if (c) { c.hidden = !(s && (s.has_wt || s.has_wtm)); c.querySelectorAll('.wt-meas').forEach((e) => { e.style.display = s && s.has_wt ? '' : 'none'; }); } });
+  const wtRow = () => { const s = cur(); return s ? byId(rows('wl_wtval'), s.id) : null; };
+  reg('wt_kpis', (el) => {
+    const w = wtRow(); if (!w) { el.textContent = '—'; return; } el.replaceChildren();
+    const tile = (v, l) => { const d = document.createElement('div'); d.className = 'card kpi'; const a = document.createElement('div'); a.className = 'v'; a.textContent = v; const b = document.createElement('div'); b.className = 'l'; b.textContent = l; d.append(a, b); el.appendChild(d); };
+    tile(NF(w.rmse, 2) + ' °C', 'Erreur quadratique moyenne (validation croisée)'); tile((w.bias > 0 ? '+' : '') + NF(w.bias, 2) + ' °C', 'Biais moyen (modèle moins mesure)'); tile(NF(w.nse, 2), 'NSE (1 = parfait)');
+    const s0 = cur(); if (s0 && s0.wt_rmse_cal != null) tile(NF(s0.wt_rmse_cal, 2) + ' °C', 'Erreur avec calibration locale (test 2024-2026)');
+    if (w.rmse_hi != null) tile(NF(w.rmse_hi, 2) + ' °C', 'Erreur quand l\'eau dépasse 18 °C'); if (w.rmse_hot != null) tile(NF(w.rmse_hot, 2) + ' °C', 'Erreur en juillet-août 2003, 2018, 2022');
+  });
+  reg('wt_note', (el) => { const s = cur(); el.textContent = s && !s.has_wt ? "Pas de mesure de température à cette station : température modélisée (modèle national, erreur typique 1,2 à 1,7 °C)." : "Mesure OFEV, modèle régional (rouge) et modèle calibré sur la station (vert)."; });
+  reg('wt_recent', (el) => {
+    const s = cur(), rc = rows('wl_recent'); if (!s || !rc) { el.textContent = '—'; return; }
+    const r = byId(rc, s.id); if (!r || !r.wt) { el.textContent = 'Pas de mesure récente.'; return; }
+    el.classList.remove('dash-skeleton');
+    if (ST.span > 150 || ST.span === 0) { const w = spanW(byId(rows('wl_weekly'), s.id)); if (w && w.wt_obs) { const t0w = parse(w.t0).getTime(), sr = [{ name: 'Mesure', vals: w.wt_obs, color: dash.colors[0], w: 1.2 }, { name: 'Modèle régional', vals: w.wt_mod, color: MODC, w: 1.2 }]; if (w.wt_cal) sr.push({ name: 'Modèle calibré', vals: w.wt_cal, color: '#2e7d32', w: 1.2 });
+      lineChart(el, { n: w.wt_obs.length, T: (i) => new Date(t0w + i * 7 * 864e5), step: 7 * 864e5, series: sr.filter((z) => z.vals && z.vals.some((v) => v != null)), unit: '°C', dec: 1, h: 200, label: 'Température hebdomadaire sur la période choisie' }); return; } }
+    const kk = ST.span && ST.span < 150 ? ST.span : 150, cut = (a) => a ? a.slice(-kk) : a, rr = { wt: cut(r.wt), wt_mod: cut(r.wt_mod), wt_cal: cut(r.wt_cal) };
+    const n = rr.wt.length, t0 = parse(r.end).getTime() - (n - 1) * 864e5, ser = [{ name: 'Mesure', vals: rr.wt, color: dash.colors[0] }];
+    if (rr.wt_mod && rr.wt_mod.some((v) => v != null)) ser.push({ name: 'Modèle régional', vals: rr.wt_mod, color: MODC, w: 1.4 });
+    if (rr.wt_cal && rr.wt_cal.some((v) => v != null)) ser.push({ name: 'Modèle calibré', vals: rr.wt_cal, color: '#2e7d32', w: 1.6 });
+    lineChart(el, { n, T: (i) => new Date(t0 + i * 864e5), series: ser.filter((z) => z.vals.some((v) => v != null)), thr: [{ v: 25, col: '#d83a30', label: '25 °C (repère)' }, { v: 20, col: '#f08a24', label: '20 °C' }], unit: '°C', dec: 1, shade: [Math.max(0, n - 7), n - 1], h: 200, label: 'Température de l\'eau, derniers jours' });
+  });
+  reg('wt_scatter', (el) => {
+    const w = wtRow(); if (!w) { el.textContent = '—'; return; } el.classList.remove('dash-skeleton'); el.replaceChildren();
+    const f = frame(el, 280, 10, 40), side = Math.min(f.W, 320), P = w.pairs.filter((p) => p[0] != null && p[1] != null), mx = Math.ceil(Math.max(26, d3.max(P, (p) => Math.max(p[0], p[1]))));
+    const x = d3.scaleLinear().domain([0, mx]).range([f.m.l, side - 10]), y = d3.scaleLinear().domain([0, mx]).range([f.H - f.m.b, f.m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${side} ${f.H}`).attr('width', side).attr('height', f.H).attr('role', 'img').attr('aria-label', 'Température modélisée contre mesurée');
+    svg.append('g').attr('transform', `translate(0,${f.H - f.m.b})`).call(d3.axisBottom(x).ticks(5)); svg.append('g').attr('transform', `translate(${f.m.l},0)`).call(d3.axisLeft(y).ticks(5));
+    svg.selectAll('.tick text').style('fill', 'var(--cds-text-secondary)').style('font-size', '11px'); svg.selectAll('.domain,.tick line').style('stroke', 'var(--cds-chart-axis, #999)');
+    svg.append('line').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(mx)).attr('y2', y(mx)).style('stroke', 'var(--cds-chart-reference, #666)').attr('stroke-dasharray', '4,3');
+    svg.selectAll('circle').data(P).enter().append('circle').attr('cx', (p) => x(p[0])).attr('cy', (p) => y(p[1])).attr('r', 2.4).style('fill', dash.colors[0]).attr('opacity', 0.45);
+    svg.append('text').attr('x', (f.m.l + side) / 2).attr('y', f.H - 2).attr('text-anchor', 'middle').text('Mesure (°C)'); svg.append('text').attr('transform', `translate(10,${f.H / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Modèle (°C)');
+  });
+  reg('wt_month', (el) => {
+    const w = wtRow(); if (!w) { el.textContent = '—'; return; } el.classList.remove('dash-skeleton'); el.replaceChildren();
+    const f = frame(el, 280, 14, 40), M = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], mx = Math.max(1, d3.max(w.rmse_month.filter((v) => v != null)) * 1.15);
+    const x = d3.scaleBand().domain(d3.range(12)).range([f.m.l, f.W - f.m.r]).padding(0.2), y = d3.scaleLinear().domain([0, mx]).nice().range([f.H - f.m.b, f.m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${f.W} ${f.H}`).attr('width', f.W).attr('height', f.H).attr('role', 'img').attr('aria-label', 'Erreur du modèle par mois');
+    svg.append('g').attr('transform', `translate(0,${f.H - f.m.b})`).call(d3.axisBottom(x).tickFormat((i) => M[i]).tickSizeOuter(0)); svg.append('g').attr('transform', `translate(${f.m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSizeOuter(0));
+    svg.selectAll('.tick text').style('fill', 'var(--cds-text-secondary)').style('font-size', '11px'); svg.selectAll('.domain,.tick line').style('stroke', 'var(--cds-chart-axis, #999)');
+    svg.selectAll('rect.b').data(w.rmse_month).enter().append('rect').attr('class', 'b').attr('x', (v, i) => x(i)).attr('width', x.bandwidth()).attr('y', (v) => v == null ? y(0) : y(v)).attr('height', (v) => v == null ? 0 : y(0) - y(v)).style('fill', dash.colors[0]).attr('opacity', 0.8);
+    svg.selectAll('circle.m').data(w.bias_month).enter().append('circle').attr('class', 'm').attr('cx', (v, i) => x(i) + x.bandwidth() / 2).attr('cy', (v) => v == null ? y(0) : y(Math.min(Math.abs(v), mx))).attr('r', 3).style('fill', 'var(--color-fg)');
+    svg.append('text').attr('x', f.m.l + 4).attr('y', 11).text('Barres : erreur quadratique (°C). Points : biais en valeur absolue (°C).');
+  });
+  reg('wt_weekly', (el) => {
+    const s = cur(), wk = rows('wl_weekly'); if (!s || !wk) { el.textContent = '—'; return; }
+    const r = spanW(byId(wk, s.id)); if (!r || !r.wt_obs) { el.textContent = 'Pas de série.'; return; }
+    const t0 = parse(r.t0).getTime();
+    lineChart(el, { n: r.wt_obs.length, T: (i) => new Date(t0 + i * 7 * 864e5), step: 7 * 864e5, series: [{ name: 'Mesure', vals: r.wt_obs, color: dash.colors[0], w: 1.2 }, { name: 'Modèle (stations non vues)', vals: r.wt_mod, color: dash.colors[1] || '#d6604d', w: 1.2, op: 0.9 }].concat(r.wt_cal ? [{ name: 'Modèle calibré', vals: r.wt_cal, color: '#2e7d32', w: 1.2 }] : []), unit: '°C', dec: 1, thr: [{ v: 25, col: '#d83a30', label: '25 °C' }], h: 240, label: 'Température hebdomadaire, mesure et modèle' });
+  });
+
+  // ---- mitigation: the whole lake system of the basin; every regulated lake outflow is a lever, effects propagate downstream
+  const MS = { d: {}, start: null, dur: null, site: null, ev: null, msg: null, focus: null, key: null };
+  const MODC = '#d6604d', SCEN = () => dash.colors[0];
+  const sysStart = () => { const st = rows('wl_status'); return st && st[0] && st[0].start; };
+  const evNow = () => { const s = cur(); return s ? evList(s)[ST.evi] : null; };
+  const dirOf = (s, flood) => (flood ? (s.kind === 'lake' ? 1 : -1) : (s.kind === 'lake' ? -1 : 1));
+  const okv = (a) => (a || []).filter((v) => v != null);
+  // lake physics of the replay: Walensee is not regulated; Murten, Neuchâtel and Biel are one reservoir with a single weir (Port, outlet of Lake Biel)
+  const UNREG = { L_Walensee: 1 }, PORT = ['L_Murtensee', 'L_LacdeNeuchâtel', 'L_Bielersee'], PORTLEV = 'L_Bielersee';
+  const rowArr = (a) => (typeof a === 'string' ? JSON.parse(a) : a);
+  const capAt = (c, h) => { if (!c) return Infinity; let i = 0; while (i + 1 < c.h.length && c.h[i + 1] <= h) i++; return c.q[i]; };
+  function ctxOf(s, e) {
+    const sites = rows('wl_sites'), sys = rows('wl_sys'), st0 = sysStart(); if (!sites || !sys || !st0 || !e) return null;
+    const ids = s.sys_lakes || []; if (!ids.length) return null;
+    const h = Math.floor(e.obs.length / 2), c = dayIndex(st0, e.date), n = h + 1 + Math.max(h, 75), lo = c - h;
+    const cut = (a) => (a ? Array.from({ length: n }, (_, i) => { const v = a[lo + i]; return v === undefined ? null : v; }) : null);
+    const lakes = ids.map((id) => { const S = byId(sites, id), R = byId(sys, id); return { id, S, name: S.name, area: S.area, lever: !!(S.out_site || S.out_rec) && !UNREG[id] && !(PORT.includes(id) && id !== PORTLEV), dqdh: S.dqdh || 0, cap: S.cap_h ? { h: rowArr(S.cap_h), q: rowArr(S.cap_q) } : null, rec: !!S.out_rec, qmin: S.q_out_min, qmax: S.q_realistic_max, level: cut(R.level), out: cut(R.out), net: cut(R.net), netmod: cut(R.netmod), to: ids.includes(S.down) ? { id: S.down, lag: S.down_lag } : null, ds: S.dstream || [] }; });
+    const stn = {}; lakes.forEach((l) => l.ds.forEach((d) => { if (!stn[d.id]) { const R = byId(sys, d.id); if (R) stn[d.id] = { id: d.id, S: byId(sites, d.id), q: cut(R.q), mod: cut(R.mod) }; } }));
+    if (s.kind === 'river' && !stn[s.id]) { const R = byId(sys, s.id), pad = (a) => (a ? Array.from({ length: n }, (_, i) => (i < a.length ? a[i] : null)) : a); stn[s.id] = { id: s.id, S: s, q: R ? cut(R.q) : pad(e.obs), mod: R ? cut(R.mod) : pad(e.mod) }; }
+    return { h, n, lakes, stn, e };
+  }
+  function modelLevel(l) {
+    if (!l.out || !l.netmod || l.level[0] == null) return null; const k = 86400 / (l.area * 1e6); let v = l.level[0]; const o = [];
+    for (let i = 0; i < l.level.length; i++) { if (i > 0) { const nm = l.netmod[i], q = l.out[i]; v = v == null || nm == null || q == null ? null : v + (nm - q) * k; } o.push(v); }
+    return okv(o).length > 5 ? o : null;
+  }
+  function sim(x) {
+    const { n, h, lakes, stn } = x, shift = (a, l) => a.map((_, i) => (i - l >= 0 ? a[i - l] : 0));
+    const r0 = Math.max(0, h - MS.start), r1 = Math.min(n - 1, h - MS.start + MS.dur - 1), eff = {}, res = { lakes: {}, stn: {}, r0, r1 }; let maxLag = 0;
+    // Outflow follows the simulated level: Q = observed + manoeuvre + dQ/dh x (level change), capped by the capacity at that level
+    // and not below the observed minimum. Water released early is therefore missing later, downstream. Upstream lakes are solved first.
+    const inPort = (l) => PORT.includes(l.id), depth = (l) => { let d = 0, u = l; while (u && u.to && d < 12) { u = lakes.find((z) => z.id === u.to.id); d++; } return d; };
+    const order = lakes.slice().sort((a, b) => depth(b) - depth(a) || (a.id === PORTLEV ? -1 : b.id === PORTLEV ? 1 : 0)), rows0 = rows('wl_sites'), portArea = PORT.reduce((t, id) => t + ((byId(rows0, id) || {}).area || 0), 0);
+    let portDL = null; lakes.forEach((l) => { eff[l.id] = z0(); });
+    function z0() { return new Array(n).fill(0); }
+    order.forEach((l) => {
+      if (inPort(l) && l.id !== PORTLEV) return;
+      const port = l.id === PORTLEV, area = (port ? portArea : l.area) * 1e6, inD = z0();
+      lakes.forEach((u) => { if (u.to && (port ? inPort({ id: u.to.id }) && !inPort(u) : u.to.id === l.id)) { shift(eff[u.id], u.to.lag).forEach((v, i) => { inD[i] += v; }); maxLag = Math.max(maxLag, u.to.lag); } });
+      const d = l.lever ? MS.d[l.id] || 0 : 0, dL = z0(), ee = eff[l.id]; let cum = 0;
+      for (let i = 0; i < n; i++) {
+        const prev = i > 0 ? dL[i - 1] : 0, b0 = l.out ? l.out[i] : null;
+        if (b0 != null) {
+          let o = b0 + (i >= r0 && i <= r1 ? d : 0);
+          if (d > 0 && i >= r0 && i <= r1) o = l.qmax != null ? Math.max(b0, Math.min(o, l.qmax)) : o; else if (d < 0 && i >= r0 && i <= r1) o = l.qmin != null ? Math.min(b0, Math.max(o, l.qmin)) : Math.max(0, o);
+          o += l.dqdh * prev;
+          if (l.level[i] != null && o > b0) o = Math.max(b0, Math.min(o, capAt(l.cap, l.level[i] + prev)));
+          const floor = l.qmin != null ? Math.min(b0, l.qmin) : 0; o = Math.max(o, floor, 0); ee[i] = o - b0;
+        }
+        cum += (inD[i] - ee[i]) * 86400; dL[i] = cum / area;
+      }
+      if (port) portDL = dL;
+      res.lakes[l.id] = { level0: l.level, level: l.level.map((v, i) => (v == null ? null : v + dL[i])), lmod: modelLevel(l), out0: l.out, out: l.out ? l.out.map((v, i) => (v == null ? null : v + ee[i])) : null };
+    });
+    lakes.forEach((l) => { if (inPort(l) && l.id !== PORTLEV) res.lakes[l.id] = { level0: l.level, level: l.level.map((v, i) => (v == null ? null : v + (portDL ? portDL[i] : 0))), lmod: modelLevel(l), out0: l.out, out: l.out }; });
+    Object.values(stn).forEach((t) => { const d = new Array(n).fill(0); lakes.forEach((l) => l.ds.forEach((q) => { if (q.id === t.id) { shift(eff[l.id], q.lag).forEach((v, i) => { d[i] += v; }); maxLag = Math.max(maxLag, q.lag); } })); res.stn[t.id] = { q0: t.q, q: t.q.map((v, i) => (v == null ? null : v + d[i])), mod: t.mod && okv(t.mod).length > 5 ? t.mod : null }; });
+    res.win = [Math.max(0, h - 30), n - 1];   // fixed window (30 days before to about 75 days after): manoeuvres are comparable and the later deficit counts
+    return res;
+  }
+  const ext = (a, res, up) => { const w = okv((a || []).slice(res.win[0], res.win[1] + 1)); return w.length ? (up ? d3.max(w) : d3.min(w)) : null; };
+  function rangeOf(l) { const o = okv(l.out); if (!o.length) return { min: 0, max: 0 }; const up = l.qmax != null ? Math.max(0, l.qmax - d3.min(o)) : 100, dn = l.qmin != null ? Math.max(0, d3.max(o) - l.qmin) : 100; return { min: -Math.round(dn / 10) * 10, max: Math.round(up / 10) * 10 }; }
+  function focusOf(s, x) {
+    const lev = x.lakes.filter((l) => l.lever); if (!lev.length) return null;
+    if (s.kind === 'lake') return (lev.find((l) => l.id === s.id) || lev[0]).id;
+    const c = (s.ctl || []).slice().sort((a, b) => a.lag - b.lag)[0]; if (c && lev.find((l) => l.id === c.lake)) return c.lake; return (lev.find((l) => l.id === PORTLEV) || lev[0]).id;
+  }
+  function initState(s, e, x) {
+    const flood = ST.ev === 'flood', key = s.id + '|' + ST.ev; if (MS.key === key && MS.d) return; MS.key = key; MS.d = {}; MS.msg = null;
+    MS.focus = focusOf(s, x); MS.start = flood ? 3 : 14; MS.dur = flood ? 4 : 14;
+    const L = x.lakes.find((l) => l.id === MS.focus); if (L) { const r = rangeOf(L), dir = dirOf(s, flood); MS.d[L.id] = Math.round((dir > 0 ? 0.3 * r.max : 0.3 * r.min) / 10) * 10; }
+  }
+  function targetFor(s, x) {
+    const flood = ST.ev === 'flood';
+    if (flood) { const thrs = thresholdsFor(s).filter((q) => q.kind === 'flood'), q = thrs[Math.min(ST.evLevel, thrs.length - 1)]; if (!q) return null;
+      return { name: `rester sous ${NF(q.v, s.kind === 'lake' ? 2 : 1)} ${s.kind === 'lake' ? 'm' : 'm³/s'}`, ok: (r) => { const a = s.kind === 'lake' ? r.lakes[s.id] && r.lakes[s.id].level : r.stn[s.id] && r.stn[s.id].q; const m = a && ext(a, r, true); return m != null && m <= q.v; } }; }
+    if (s.kind === 'river' && s.thr_low[0]) return { name: `tenir le Q347 (${NF(s.thr_low[0], 2)} m³/s)`, ok: (r) => { const m = r.stn[s.id] && ext(r.stn[s.id].q, r, false); return m != null && m >= s.thr_low[0]; } };
+    return null;
+  }
+  function solveOne(s, x, L, tg) {
+    const flood = ST.ev === 'flood', r = rangeOf(L), save = MS.d[L.id], test = (d) => { MS.d[L.id] = d; return sim(x); };
+    try {
+      if (tg.ok(test(0))) return { delta: 0, already: true };
+      const pref = (L.id === s.id ? dirOf(s, flood) : (flood ? -1 : 1));
+      for (let d = 5; d <= Math.max(r.max, -r.min); d += 5) for (const sg of [pref, -pref]) { const v = sg * d; if (v <= r.max && v >= r.min && tg.ok(test(v))) return { delta: v }; }
+      return { delta: null, best: pref > 0 ? r.max : r.min };
+    } finally { MS.d[L.id] = save; }
+  }
+  function solve(s, x) {
+    const flood = ST.ev === 'flood', levs = x.lakes.filter((l) => l.lever); if (!levs.length) return { none: 'Aucun lac régulé dans ce système.' };
+    if (!flood && s.kind === 'lake') {   // drought on a lake: largest cut of its own outflow that keeps the first river station at its Q347
+      const L = levs.find((l) => l.id === s.id), os = s.out_site ? byId(rows('wl_sites'), s.out_site) : null, q347 = os && os.thr_low[0]; if (!L || !q347) return { none: 'Pas de seuil de débit résiduel (Q347) connu à l\'aval de ce lac : choisir la réduction à la main.' };
+      const r = rangeOf(L), save = MS.d[L.id]; let best = 0;
+      try { for (let d = 0; d <= -r.min; d += 5) { MS.d[L.id] = -d; const rs = sim(x), m = ext(rs.lakes[s.id].out, rs, false); if (m != null && m >= q347) best = d; else if (d > 0) break; } } finally { MS.d[L.id] = save; }
+      return { lake: L, delta: -best, name: `garder le Q347 de ${os.name} (${NF(q347, 1)} m³/s)`, max: true };
+    }
+    const tg = targetFor(s, x); if (!tg) return { none: 'Pas d\'objectif défini pour ce site.' };
+    const keep = [MS.start, MS.dur], grid = flood ? [[3, 4], [5, 5], [7, 7]] : [[14, 14], [21, 21], [30, 30]], found = [];
+    try {
+      grid.forEach(([st, du]) => { MS.start = st; MS.dur = du; levs.forEach((L) => { const o = solveOne(s, x, L, tg); if (o.delta != null) found.push(Object.assign({ lake: L, name: tg.name, start: st, dur: du }, o)); }); });
+    } finally { MS.start = keep[0]; MS.dur = keep[1]; }
+    if (!found.length) return { name: tg.name, delta: null, none: `Impossible de ${tg.name} avec un seul lac (${levs.map((l) => l.name).join(', ')}), même avec une manœuvre de ${grid[grid.length - 1][1]} jours commencée à J-${grid[grid.length - 1][0]} : combiner plusieurs lacs à la main.` };
+    found.sort((a, b) => Math.abs(a.delta) - Math.abs(b.delta) || a.dur - b.dur); return found[0];
+  }
+  // ---- whole-basin optimisation: one constant change of outflow per lever lake, common timing, coordinate descent on a cost
+  function elementsOf(x, base) {
+    const flood = ST.ev === 'flood', E = [];
+    x.lakes.forEach((l) => { if (flood) { const t = thresholdsFor(l.S).filter((q) => q.kind === 'flood'), q = t[Math.min(ST.evLevel, t.length - 1)]; if (q) E.push({ name: l.name, unit: 'm', v: q.v, scale: 0.1, get: (r) => r.lakes[l.id].level, dec: 2 }); } else { const b = ext(base.lakes[l.id].level0, base, false); if (b != null) E.push({ name: l.name, unit: 'm', v: b, scale: 0.2, get: (r) => r.lakes[l.id].level, dec: 2 }); } });
+    Object.values(x.stn).forEach((t) => { const S = t.S; if (flood) { const th = thresholdsFor(S).filter((q) => q.kind === 'flood'), q = th[Math.min(ST.evLevel, th.length - 1)]; if (q) E.push({ name: S.name, unit: 'm³/s', v: q.v, scale: 0.05 * q.v, get: (r) => r.stn[t.id].q, dec: 0 }); } else if (S.thr_low && S.thr_low[0]) E.push({ name: S.name, unit: 'm³/s', v: S.thr_low[0], scale: 0.05 * S.thr_low[0], get: (r) => r.stn[t.id].q, dec: 1 }); });
+    return E;
+  }
+  // objective: volume above the alert threshold (flood) or below the low-water threshold (drought), summed over the event window: unit x days
+  function excess(e, res, flood) { const w = (e.get(res) || []).slice(res.win[0], res.win[1] + 1); let t = 0; w.forEach((v) => { if (v != null) t += flood ? Math.max(0, v - e.v) : Math.max(0, e.v - v); }); return t; }
+  function costOf(x, res, E, dur) {
+    const flood = ST.ev === 'flood'; let c = 0, vol = 0;
+    E.forEach((e) => { const o = excess(e, res, flood); c += o / e.scale * (!flood && e.unit === 'm' ? 0.5 : 1); });
+    x.lakes.forEach((l) => { vol += Math.abs(MS.d[l.id] || 0) * dur * 0.0864; });
+    return { c: c + 0.02 * vol, raw: c };
+  }
+  function optimize(x) {
+    const flood = ST.ev === 'flood', levs = x.lakes.filter((l) => l.lever), keep = { d: Object.assign({}, MS.d), st: MS.start, du: MS.dur };
+    const grid = flood ? [[3, 4], [5, 5], [7, 7], [7, 4]] : [[14, 14], [21, 21], [30, 30]]; let best = null, base = null;
+    try {
+      MS.d = {}; base = sim(x); const E = elementsOf(x, base), c0 = costOf(x, base, E, 1).raw; if (!E.length || c0 === 0) return { none: flood ? 'Aucun site du système ne dépasse le seuil d\'alerte choisi pendant cet événement : rien à optimiser (choisir un seuil plus bas dans le tableau des événements).' : 'Aucune station du système ne passe sous son Q347 pendant cet événement : rien à optimiser.', c0 };
+      grid.forEach(([st, du]) => {
+        MS.start = st; MS.dur = du; MS.d = {}; let cur = costOf(x, sim(x), E, du).c;
+        for (let pass = 0; pass < 3; pass++) { let improved = false;
+          levs.forEach((l) => { const r = rangeOf(l), keepV = MS.d[l.id] || 0; let bv = keepV, bc = cur;
+            for (let v = r.min; v <= r.max; v += 10) { MS.d[l.id] = v; const cc = costOf(x, sim(x), E, du).c; if (cc < bc - 1e-9 || (Math.abs(cc - bc) < 1e-9 && Math.abs(v) < Math.abs(bv))) { bc = cc; bv = v; } }
+            MS.d[l.id] = bv; if (bc < cur - 1e-9) improved = true; cur = bc; });
+          if (!improved) break; }
+        let seed = 12345; const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };   // deterministic random pair moves to leave coordinate-wise local minima
+        let curC = costOf(x, sim(x), E, du).c;
+        for (let it = 0; it < 150 && levs.length > 1; it++) { const save = Object.assign({}, MS.d), a = levs[Math.floor(rnd() * levs.length)], b = levs[Math.floor(rnd() * levs.length)], ra = rangeOf(a), rb = rangeOf(b);
+          MS.d[a.id] = Math.round((ra.min + rnd() * (ra.max - ra.min)) / 10) * 10; if (b !== a) MS.d[b.id] = Math.round((rb.min + rnd() * (rb.max - rb.min)) / 10) * 10;
+          const cc = costOf(x, sim(x), E, du).c; if (cc < curC - 1e-9) curC = cc; else MS.d = save; }
+        const fin = costOf(x, sim(x), E, du); if (!best || fin.c < best.c - 1e-9) best = { c: fin.c, raw: fin.raw, d: Object.assign({}, MS.d), st, du };
+      });
+      MS.d = best.d; MS.start = best.st; MS.dur = best.du; const rs = sim(x), left = E.map((e) => ({ e, m: ext(e.get(rs), rs, flood) })).filter((o) => o.m != null && (flood ? o.m > o.e.v + 1e-6 : o.m < o.e.v - 1e-6));
+      const before = E.map((e) => ({ e, m: ext(e.get(base), base, flood) })).filter((o) => o.m != null && (flood ? o.m > o.e.v + 1e-6 : o.m < o.e.v - 1e-6));
+      const vols = (rr) => { let hm3 = 0, mday = 0; E.forEach((e) => { const o = excess(e, rr, flood); if (e.unit === 'm') mday += o; else hm3 += o * 0.0864; }); return { hm3, mday }; };
+      const vBefore = vols(base), vAfter = vols(rs);
+      // latest start that keeps 90 % of the achieved reduction: lead time (days before the event reference day)
+      let lead = best.st; const gain = c0 - best.raw;
+      if (gain > 1e-9) { for (let s2 = best.st; s2 >= 0; s2--) { MS.start = s2; if (c0 - costOf(x, sim(x), E, best.du).raw >= 0.9 * gain) lead = s2; else break; } MS.start = best.st; }
+      return { c0, c1: best.raw, d: best.d, st: best.st, du: best.du, left, before, vBefore, vAfter, lead, gain };
+    } finally { if (!best) { MS.d = keep.d; MS.start = keep.st; MS.dur = keep.du; } }
+  }
+  reg('mitig_intro', (el) => { el.textContent = "Un curseur par lac régulé ; l'effet se propage vers l'aval. Hypothèses : page 2 du workflow."; });
+  reg('mitig_ctl', (el) => {
+    const s = cur(), e = evNow(); if (!s || !e) { el.textContent = '—'; return; } el.replaceChildren();
+    const x = ctxOf(s, e);
+    if (!x || !x.lakes.some((l) => l.lever)) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = s.kind === 'river' ? 'Aucun lac régulé n\'agit en amont de cette station : pas de levier dans cette version (étape suivante : retenue ou turbinage fictifs).' : 'Ce lac n\'a pas de débit de sortie mesuré : pas de levier simulable.'; el.appendChild(p); return; }
+    initState(s, e, x);
+    const redraw = () => { dash.draw('mitig_sum'); dash.draw('mitig_charts'); };
+    const mk = (min, max, step, val) => { const i = document.createElement('input'); i.type = 'range'; i.className = 'range'; i.min = min; i.max = max; i.step = step; i.value = val; return i; };
+    const vals = [];
+    x.lakes.filter((l) => l.lever).forEach((l) => {
+      const r = rangeOf(l), row = document.createElement('div'); row.className = 'lev';
+      const nm = document.createElement('span'); nm.textContent = l.name + (l.id === s.id ? ' (ce site)' : '') + (l.rec ? ' (débit de sortie reconstruit)' : ''); if (l.id === s.id || l.id === MS.focus) nm.style.fontWeight = '600';
+      const inp = mk(r.min, r.max, 5, MS.d[l.id] || 0), out = document.createElement('span'); out.className = 'muted';
+      const show = () => { const v = MS.d[l.id] || 0; out.textContent = (v > 0 ? '+' : '') + v + ' m³/s'; }; show(); vals.push([inp, l, show]);
+      inp.addEventListener('input', () => { MS.d[l.id] = +inp.value; MS.msg = null; show(); redraw(); });
+      row.append(nm, inp, out); el.appendChild(row);
+    });
+    const tm = document.createElement('div'); tm.className = 'lev';
+    const mkT = (label, min, max, key, unit) => { const lb = document.createElement('span'); lb.textContent = label; const inp = mk(min, max, 1, MS[key]), o = document.createElement('span'); o.className = 'muted'; const show = () => { o.textContent = (key === 'start' ? 'J-' : '') + MS[key] + (unit || ''); }; show(); inp.addEventListener('input', () => { MS[key] = +inp.value; MS.msg = null; show(); redraw(); }); tm.append(lb, inp, o); };
+    mkT('Début de la manœuvre (jours avant le sommet)', 0, ST.ev === 'flood' ? 7 : 30, 'start'); const tm2 = tm.cloneNode(false); el.appendChild(tm);
+    const td = document.createElement('div'); td.className = 'lev'; const sv = tm; /* duration row built below */
+    const lbD = document.createElement('span'); lbD.textContent = 'Durée de la manœuvre'; const inD = mk(1, ST.ev === 'flood' ? 7 : 30, 1, MS.dur), oD = document.createElement('span'); oD.className = 'muted'; const showD = () => { oD.textContent = MS.dur + ' j'; }; showD(); inD.addEventListener('input', () => { MS.dur = +inD.value; MS.msg = null; showD(); redraw(); }); td.append(lbD, inD, oD); el.appendChild(td);
+    const bar = document.createElement('div'); bar.className = 'bar'; bar.style.marginTop = 'var(--cds-gap-sm)';
+    const bs = document.createElement('button'); bs.type = 'button'; bs.textContent = 'Trouver la manœuvre minimale pour ce site';
+    bs.addEventListener('click', () => {
+      const r = solve(s, x); let m;
+      if (r.none) m = r.none; else if (r.already) m = `Objectif atteint sans manœuvre (${r.name}).`;
+      else { const L = r.lake; MS.d[L.id] = r.delta; if (r.start != null) { MS.start = r.start; MS.dur = r.dur; } m = r.max ? `Pour ${r.name} : réduction maximale de ${-r.delta} m³/s sur ${L.name}, ${MS.dur} jours à partir de J-${MS.start}.` : `Pour ${r.name}, la plus petite manœuvre est ${r.delta > 0 ? '+' : ''}${r.delta} m³/s sur ${L.name} seul, ${MS.dur} jours à partir de J-${MS.start}. Les autres curseurs gardent leur valeur.`; }
+      MS.msg = m; dash.draw('mitig_ctl'); redraw();
+    });
+    const bo = document.createElement('button'); bo.type = 'button'; bo.textContent = ST.ev === 'flood' ? 'Optimiser tout le bassin (éviter la crue)' : 'Optimiser tout le bassin (soutenir les étiages)';
+    bo.addEventListener('click', () => { bo.textContent = 'Calcul en cours…'; setTimeout(() => {
+      const r = optimize(x); let m;
+      if (r.none) m = r.none; else {
+        const parts = x.lakes.filter((l) => l.lever && (r.d[l.id] || 0) !== 0).map((l) => `${l.name} ${r.d[l.id] > 0 ? '+' : ''}${r.d[l.id]} m³/s`), fl = ST.ev === 'flood';
+        const fmt = (o) => `${o.e.name} (${NF(fl ? o.m - o.e.v : o.e.v - o.m, o.e.dec)} ${o.e.unit} ${fl ? 'au-dessus du' : 'sous le'} seuil)`;
+        m = (parts.length ? `Meilleure manœuvre trouvée, ${r.du} jours à partir de J-${r.st} : ${parts.join(', ')}. ` : 'Aucune manœuvre ne réduit le dépassement. ') + `Objectif : volume ${fl ? 'au-dessus du seuil' : 'sous le seuil de basses eaux'} (stations ${NF(r.vBefore.hm3, 1)} hm³ → ${NF(r.vAfter.hm3, 1)} hm³ ; lacs ${NF(r.vBefore.mday, 2)} → ${NF(r.vAfter.mday, 2)} m·jours). Délai : la manœuvre devait commencer au plus tard à J-${r.lead} (${fl ? (r.lead <= 5 ? 'compatible avec une prévision ICON à 5 jours' : 'plus tôt que l\'horizon d\'une prévision ICON à 5 jours') : (r.lead <= 21 ? 'compatible avec une prévision saisonnière de quelques semaines' : 'très en amont de l\'étiage')}). Sites ${fl ? 'au-dessus du seuil' : 'sous le Q347'} : ${r.before.length} observés, ${r.left.length} après manœuvre.` + (r.left.length ? ` Restent : ${r.left.slice(0, 6).map(fmt).join(' ; ')}${r.left.length > 6 ? ' …' : ''}.` : ' Tous les sites du système respectent le seuil.');
+      }
+      MS.msg = m; dash.draw('mitig_ctl'); redraw(); }, 30); });
+    const br = document.createElement('button'); br.type = 'button'; br.textContent = 'Tout remettre à zéro'; br.addEventListener('click', () => { MS.d = {}; MS.msg = null; vals.forEach(([inp, l, show]) => { inp.value = 0; show(); }); redraw(); });
+    if (ST.ev === 'flood') { const sl = document.createElement('select'); sl.className = 'dash-select'; sl.setAttribute('aria-label', 'Seuil d\'alerte visé'); ['Danger modéré (degré 2)', 'Danger marqué (degré 3)', 'Danger fort (degré 4)', 'Danger très fort (degré 5)'].forEach((t, i) => sl.appendChild(new Option(t, i))); sl.value = ST.evLevel; sl.addEventListener('change', () => { ST.evLevel = +sl.value; MS.msg = null; redraw(); }); const lb = document.createElement('label'); lb.append('Seuil d\'alerte visé', sl); bar.appendChild(lb); }
+    bar.append(bo, bs, br); el.appendChild(bar);
+  });
+  reg('mitig_sum', (el) => {
+    const s = cur(), e = evNow(); if (!s || !e) { el.textContent = '—'; return; } el.replaceChildren();
+    const x = ctxOf(s, e); if (!x || !x.lakes.some((l) => l.lever)) return; initState(s, e, x);
+    const res = sim(x), flood = ST.ev === 'flood';
+    if (MS.msg) { const p = document.createElement('p'); p.textContent = MS.msg; p.style.fontWeight = '600'; el.appendChild(p); }
+    if (!Object.values(MS.d).some((v) => v)) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Aucune manœuvre : les courbes montrent l\'événement observé.'; el.appendChild(p); }
+    else if (!x.lakes.some((l) => res.lakes[l.id].out && res.lakes[l.id].out.some((v, i) => v != null && l.out[i] != null && Math.abs(v - l.out[i]) > 0.5))) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Sans effet : le débit observé est déjà au maximum réaliste (ou au minimum observé) pendant la manœuvre. Décaler le début ou changer de sens.'; el.appendChild(p); }
+    const tb = document.createElement('table'), th = document.createElement('thead'), tr = document.createElement('tr');
+    ['Élément', flood ? 'Maximum' : 'Minimum', 'Observé', 'Modèle', 'Avec la manœuvre', 'Écart'].forEach((t) => { const c = document.createElement('th'); c.textContent = t; tr.appendChild(c); }); th.appendChild(tr); tb.appendChild(th);
+    const body = document.createElement('tbody'), add = (name, unit, o, m, a, dd, bold) => { const r = document.createElement('tr'); const cells = [name, flood ? 'pointe' : 'minimum', o == null ? '—' : NF(o, dd) + ' ' + unit, m == null ? '—' : NF(m, dd) + ' ' + unit, a == null ? '—' : NF(a, dd) + ' ' + unit, o == null || a == null ? '—' : (a - o > 0 ? '+' : '') + (unit === 'm' ? NF(100 * (a - o), 0) + ' cm' : NF(a - o, 0) + ' ' + unit)]; cells.forEach((t) => { const d = document.createElement('td'); d.textContent = t; if (bold) d.style.fontWeight = '600'; r.appendChild(d); }); body.appendChild(r); };
+    const rowsL = x.lakes.map((l) => ({ k: l.id, f: () => { const z = res.lakes[l.id]; add(l.name + ' (niveau)', 'm', ext(z.level0, res, flood), ext(z.lmod, res, flood), ext(z.level, res, flood), 2, l.id === s.id); } }));
+    const rowsS = Object.values(x.stn).map((t) => ({ k: t.id, f: () => { const z = res.stn[t.id]; add(t.S.name, 'm³/s', ext(z.q0, res, flood), ext(z.mod, res, flood), ext(z.q, res, flood), 0, t.id === s.id); } }));
+    [...rowsL, ...rowsS].sort((a, b) => (b.k === s.id) - (a.k === s.id)).forEach((r) => r.f());
+    tb.appendChild(body); el.appendChild(tb);
+  });
+  reg('mitig_charts', (el) => {
+    const s = cur(), e = evNow(); if (!s || !e) { el.textContent = '—'; return; } el.replaceChildren();
+    const x = ctxOf(s, e); if (!x || !x.lakes.some((l) => l.lever)) return; initState(s, e, x);
+    const res = sim(x), flood = ST.ev === 'flood', n = x.n, h = x.h, T = (i) => new Date(parse(e.date).getTime() + (i - h) * 864e5), g = document.createElement('div'); g.className = 'mgrid'; el.appendChild(g);
+    const panel = (title, spec) => { const d = document.createElement('div'); d.className = 'panel'; const t = document.createElement('h3'); t.textContent = title; const c = document.createElement('div'); c.className = 'chart'; d.append(t, c); g.appendChild(d); lineChart(c, Object.assign({ n, T, shade: [res.r0, res.r1], h: 170 }, spec)); };
+    const ser = (name, vals, color, dsh, w) => (vals ? { name, vals, color, dash: dsh, w } : null);
+    const thrOf = (st) => thresholdsFor(st).filter((q) => (flood ? q.kind === 'flood' : q.kind === 'low')).map((q) => ({ v: q.v, col: q.col, label: q.label.split(' : ')[0].split(' (')[0] }));
+    const stationPanel = (id) => { const z = res.stn[id], S = x.stn[id].S; panel((id === s.id ? 'Ce site : ' : 'Aval : ') + S.name + ' (débit, m³/s)', { series: [ser('Observé', z.q0, BASE, '4,3'), ser('Modèle', z.mod, MODC, '2,2', 1.4), ser('Avec la manœuvre', z.q, SCEN())].filter(Boolean), thr: thrOf(S), unit: 'm³/s', dec: 1 }); };
+    if (s.kind === 'river' && res.stn[s.id]) stationPanel(s.id);
+    x.lakes.forEach((l) => {
+      const z = res.lakes[l.id];
+      panel((l.id === s.id ? 'Ce site : ' : '') + l.name + ' (niveau, m)', { series: [ser('Observé', z.level0, BASE, '4,3'), ser('Modèle', z.lmod, MODC, '2,2', 1.4), ser('Avec la manœuvre', z.level, SCEN())].filter(Boolean), thr: flood ? thresholdsFor(l.S).filter((q) => q.kind === 'flood').map((q) => ({ v: q.v, col: q.col, label: q.label.split(' (')[0] })) : [], unit: 'm', dec: 2 });
+      if (l.lever) panel('Sortie de ' + l.name + ' (levier, m³/s)', { series: [ser('Observé', z.out0, BASE, '4,3'), ser('Avec la manœuvre', z.out, SCEN())].filter(Boolean), thr: [l.qmax != null ? { v: l.qmax, col: '#d83a30', label: 'maximum réaliste' } : null, l.qmin != null ? { v: l.qmin, col: '#b0752c', label: 'minimum observé' } : null].filter(Boolean), unit: 'm³/s', dec: 0 });
+    });
+    x.lakes.filter((l) => !l.to).forEach((l) => l.ds.filter((d) => d.lag >= 1 && d.id !== s.id && res.stn[d.id]).slice(0, 2).forEach((d) => stationPanel(d.id)));
+    const ups = Object.keys(e.up || {}); if (ups.length) { const cols = ['#4c78a8', '#59a14f', '#b07aa1']; panel('Amont (non modifié par la manœuvre) : ' + ups.map(siteName).join(', ') + ' (débit, m³/s)', { series: ups.map((u, i) => ser(siteName(u).split(' - ')[0] + ' ' + (siteName(u).split(', ')[1] || ''), e.up[u], cols[i % 3])), unit: 'm³/s', dec: 0, shade: null }); }
+    const note = document.createElement('p'); note.className = 'muted'; note.style.marginTop = 'var(--cds-gap-sm)'; note.textContent = 'Hypothèses et limites : page 2 du workflow. Outil d\'analyse a posteriori, pas une consigne.'; el.appendChild(note);
+  });
+
+  // ---- legal
+  const LEGAL_COMMON = [
+    ['Protection contre les crues', 'Loi fédérale sur l\'aménagement des cours d\'eau (LACE, RS 721.100) et son ordonnance (OACE, RS 721.100.1) : la protection contre les crues incombe aux cantons, avec cartes de dangers et plans d\'urgence.'],
+    ['Débits résiduels et étiage', 'Loi fédérale sur la protection des eaux (LEaux, RS 814.20), art. 29 à 36 : un prélèvement dans un cours d\'eau permanent doit laisser un débit résiduel minimal fondé sur le Q347 (art. 31) ; assainissement des prélèvements existants aux art. 80 à 83.'],
+    ['Exigences de qualité de l\'eau', 'Ordonnance sur la protection des eaux (OEaux, RS 814.201), annexe 2 : exigences de qualité des eaux de surface, dont la température.'],
+    ['Forces hydrauliques et ouvrages d\'accumulation', 'Loi sur les forces hydrauliques (LFH, RS 721.80) pour les concessions ; ordonnance sur la sécurité des ouvrages d\'accumulation (OSOA, RS 721.101).']];
+  const LEGAL_LAKE = {
+    'Léman': 'Barrage du Seujet à Genève ; la régularisation n\'est pas décrite dans les fiches OFEV utilisées : texte du règlement à compléter.',
+    'Bielersee': 'Règlement de régulation du barrage de Port, commun aux lacs de Neuchâtel, de Morat et de Bienne, adapté depuis 2008 avec une régulation fondée sur les prévisions ; le débit de l\'Aar à Murgenthal doit rester sous 850 m³/s (fiche OFEV).',
+    'Lac de Neuchâtel': 'Règlement de régulation du barrage de Port (lacs du pied du Jura) ; limite aval de 850 m³/s pour l\'Aar à Murgenthal (fiche OFEV).',
+    'Murtensee': 'Règlement de régulation du barrage de Port (lacs du pied du Jura) ; limite aval de 850 m³/s pour l\'Aar à Murgenthal (fiche OFEV).',
+    'Thunersee': 'Règlement de régulation en vigueur, géré par l\'Office des eaux et des déchets du canton de Berne ; l\'Aar à Berne ne doit pas monter lors d\'un lâcher (fiche OFEV).',
+    'Brienzersee': 'Règlement de régulation en vigueur, géré par l\'Office des eaux et des déchets du canton de Berne ; débit maximal du canal 340 m³/s (fiche OFEV).',
+    'Vierwaldstättersee': 'Barrage à aiguilles et règlement de régulation contraignant, en vigueur depuis 1867 ; jusqu\'à 430 m³/s admis à Lucerne (fiche OFEV).',
+    'Zugersee': 'Règlement de régulation interne et concessions hydrauliques sur la Lorze ; débit de sortie maximal de l\'ordre de 7 à 8 m³/s (fiche OFEV).',
+    'Zürichsee': 'Règlement de 1977 établi par les cantons de Zurich, Schwytz, Saint-Gall et Argovie et approuvé par le Conseil fédéral ; niveau et débit prescrits pour chaque jour de l\'année, abaissement préventif admis en situation d\'urgence (fiche OFEV) ; débit minimal de 30 m³/s dans la Limmat retenu dans nos calculs.',
+    'Lago di Lugano': 'Convention entre la Suisse et l\'Italie sur la régularisation du lac de Lugano (RS 0.721.325) ; barrage de Ponte Tresa depuis 1963 et règlement par jour de l\'année ; concession italienne de 1940 pour le consortium aval (fiche OFEV).'
+  };
+  reg('legal', (el) => {
+    const s = cur(); if (!s) { el.textContent = '—'; return; } el.replaceChildren();
+    const add = (h, t) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = h + ' : '; p.append(b, document.createTextNode(t)); el.appendChild(p); };
+    if (s.kind === 'lake') add('Régularisation de ' + s.name, LEGAL_LAKE[s.name] || 'Pas de règlement documenté dans les fiches OFEV utilisées pour ce lac : à compléter avec le canton concerné.');
+    else add('Régime du cours d\'eau', (s.hp > 0.1 ? 'Débit influencé par des centrales hydroélectriques (concession cantonale, débit résiduel selon la LEaux). ' : '') + 'Les débits résiduels et les concessions sont fixés par les cantons ; les seuils d\'alerte de cette fiche sont ceux de l\'OFEV (alerte, pas obligation légale).');
+    LEGAL_COMMON.forEach(([h, t]) => add(h, t));
+    const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Résumé informatif pour orienter l\'analyse, établi à partir des fiches OFEV de régulation et de références fédérales ; il n\'a pas été validé par un juriste. Les seuils d\'alerte (degrés de danger) ne sont pas des limites légales.'; el.appendChild(p);
+  });
+
+})();
+</script>

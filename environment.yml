@@ -1,0 +1,20 @@
+name: wl_management
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - numpy
+  - pandas
+  - xarray
+  - netcdf4
+  - scipy
+  - matplotlib
+  - jupyterlab
+  - ipykernel
+  - lightgbm
+  - scikit-learn
+  - geopandas
+  - pyogrio
+  - shapely
+  - pypdf
+  - pytest

@@ -1,0 +1,28 @@
+# Data are not versioned (too large; back up raw data separately)
+data/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# OS
+.DS_Store
+
+# Old material
+obsolete/
+
+# Dialogue with the assistant (instructions, session log, settings, screenshots)
+CLAUDE.md
+LOG.md
+.claude/
+Screenshot*
+
+# Secrets
+.env
+
+# Private project brief
+goal.md
