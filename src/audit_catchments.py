@@ -123,7 +123,7 @@ def main(camels_csv):
     _sys.path.insert(0, str(ROOT / "src"))
     from water_balance import read_station
     N = ROOT / "data/Level2/national"; ids = pd.read_csv(N / "ids.csv"); dates = pd.to_datetime(pd.read_csv(N / "dates.csv").iloc[:, 0])
-    qs = np.load(N / "q_sim.npy", mmap_mode="r"); col = {int(e): i for i, e in enumerate(ids.EZGNR)}
+    qs = np.load(N / "q_sim_v5.npy", mmap_mode="r"); col = {int(e): i for i, e in enumerate(ids.EZGNR)}
     dom = pd.read_csv(ROOT / "data/Level1/station_domain.csv", dtype={"station": str}).set_index("station")
     rows = []
     for no, r in sc.set_index("station").iterrows():

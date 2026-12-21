@@ -35,6 +35,7 @@ if __name__ == "__main__":
     END = pd.Timestamp("2026-12-19"); days = pd.date_range(END - pd.Timedelta(days=RECENT - 1), END)
     qi = np.array([dates.get_loc(d) if d in dates else -1 for d in days]); ti = np.array([td.get_loc(d) if d in td else -1 for d in days])
     clim = (dates >= "1999-01-01") & (dates <= "2025-12-31"); doy = dates.dayofyear
+    U = pd.read_csv(N / "uncertainty.csv").set_index("EZGNR").q_pct   # src/reach_uncertainty.py
     rows, miss = [], 0
     for r in v.itertuples():
         j = col.get(int(r.EZGNR))
@@ -50,7 +51,7 @@ if __name__ == "__main__":
             if len(xy) >= 2:
                 paths.append([[round(float(x), 1), round(float(y), 1)] for x, y in xy])
         nm = (r.Gewaessername if isinstance(r.Gewaessername, str) else "").split("|")[0].strip()
-        rows.append(dict(id=int(r.EZGNR), n=nm, a=round(float(r.Gesamtflaeche), 1), p=json.dumps(paths, separators=(",", ":")),
+        rows.append(dict(id=int(r.EZGNR), u=int(round(U.get(int(r.EZGNR), -1))), n=nm, a=round(float(r.Gesamtflaeche), 1), p=json.dumps(paths, separators=(",", ":")),
                          t=ch(np.clip(np.round(tt * 2), 0, 79)), q=ch(np.clip(np.round(12 * (lq + 3)), 0, 79)), r=ch(np.clip(np.round(8 * (rr + 3)), 0, 48))))
     out = ROOT / "data/Level2/dashboard_v2/rivers.json"; out.write_text(json.dumps({"rows": rows}, separators=(",", ":")))
     print(len(rows), "reaches;", miss, "without model;", out.stat().st_size // 1024, "KB")

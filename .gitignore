@@ -1,5 +1,9 @@
 # Data are not versioned (too large; back up raw data separately)
-data/
+data/*
+# exception: hand-made input that no script can recreate
+!data/Level1/
+data/Level1/*
+!data/Level1/lakes_bafu_stations.csv
 
 # Python / Jupyter
 __pycache__/

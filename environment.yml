@@ -18,3 +18,5 @@ dependencies:
   - shapely
   - pypdf
   - pytest
+  - pytorch   # only for the LSTM and hybrid experiments (lstm_benchmark.py, lstm_v2.py, hybrid_aare.py)
+  - reportlab   # only for src/report_pdf.py

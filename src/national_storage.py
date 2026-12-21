@@ -1,4 +1,4 @@
-"""Storage need per catchment from the natural daily discharge of the regional model (data/Level2/national/q_sim.npy, 1999-2025).
+"""Storage need per catchment from the natural daily discharge of the regional model (data/Level2/national/q_sim_v5.npy, 1999-2025).
 
 DROUGHT: reference low flow Qref = Q347 (mean over years of the 5th percentile of daily discharge). Per year, May-October:
          deficit = sum (Qref - Q)+ dt  (Mm3) and the Rippl storage = largest rise of the cumulative deficit (volume to hold Qref all season).
@@ -22,7 +22,7 @@ warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parent.parent
 N = ROOT / "data/Level2/national"
 ids = pd.read_csv(N / "ids.csv"); dates = pd.DatetimeIndex(pd.read_csv(N / "dates.csv")["date"])
-Q = pd.DataFrame(np.load(N / "q_sim.npy"), index=dates)
+Q = pd.DataFrame(np.load(N / "q_sim_v5.npy"), index=dates)
 qref = Q.groupby(Q.index.year).quantile(0.05).mean()
 q10 = Q.groupby(Q.index.year).max().mean()
 S = Q[Q.index.month.isin(range(5, 11))]

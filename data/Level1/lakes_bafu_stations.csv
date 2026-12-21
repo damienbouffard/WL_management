@@ -1,0 +1,24 @@
+lake,level_station_ids,level_station_labels,outflow_candidate_id,outflow_candidate_label,area_km2,regulated,status_and_notes
+Lac Léman,2028;2027;2026,"Lac Léman - Genève, Sécheron; Lac Léman - St-Prex; Lac Léman - Chillon",2606,"Rhône - Genève, Halle de l'Ile",582.2,yes,TO VERIFY. Outflow: Rhône Genève Halle de l'Ile (barrage du Seujet) Area from Datalakes morphology.
+Lac de Neuchâtel,2642;2154,"Lac de Neuchâtel - Neuchâtel, Nid-du-Crô; Lac de Neuchâtel - Grandson",2029,"Aare - Brügg, Aegerten",217.5,yes,TO VERIFY. Outflow via Thielle canal to Bielersee; Aare Brügg is downstream of Bielersee: Zihlkanal 2446 is a level station only; discharge to verify Area from Datalakes morphology.
+Bielersee,2208,"Bielersee - Ligerz, Klein Twann",2029,"Aare - Brügg, Aegerten",39.3,yes,"TO VERIFY. Outflow: Aare Brügg, Aegerten (Nidau-Büren canal); inflows Aare Hagneck 2085 and Zihl Area from Datalakes morphology."
+Murtensee,2004,Murtensee - Murten,2034,"Broye - Payerne, Caserne d'aviation",23.0,partly,TO VERIFY. Outflow via Broye canal to Neuchâtel; Broye Payerne is upstream inflow: outflow station to verify Area from Datalakes morphology.
+Thunersee,2093,"Thunersee - Spiez, Kraftwerk BKW",2030,Aare - Thun,48.1,yes,"TO VERIFY. Outflow: Aare Thun; inflows Kander 2646, Lütschine 2109, Aare Ringgenberg 2457 Area from Datalakes morphology."
+Brienzersee,2023,Brienzersee - Ringgenberg,2457,"Aare - Ringgenberg, Goldswil",29.1,no,"TO VERIFY. Outflow: Aare Ringgenberg, Goldswil; inflow Aare Brienzwiler 2019, Lütschine 2109 Area from Datalakes morphology."
+Vierwaldstättersee,2207;2025,Vierwaldstättersee - Luzern; Vierwaldstättersee - Brunnen,2152,"Reuss - Luzern, Geissmattbrücke",116.0,yes,"TO VERIFY. Outflow: Reuss Luzern, Geissmattbrücke; inflows Reuss Seedorf 2056, Engelberger Aa 2481, Sarneraa 2102 Area from Datalakes morphology."
+Zugersee,2017,Zugersee - Zug,2477,"Lorze - Zug, Letzi",38.4,partly,"TO VERIFY. Outflow: Lorze Zug, Letzi Area from Datalakes morphology."
+Zürichsee,2209,Zürichsee - Zürich,2099,"Limmat - Zürich, Unterhard",88.3,yes,"TO VERIFY. Outflow: Limmat Zürich, Unterhard; inflow Linth Weesen 2104 Area from Datalakes morphology."
+Walensee,2118,Walensee - Murg,2104,"Linth - Weesen, Biäsche",24.1,partly,"TO VERIFY. Outflow: Linth Weesen, Biäsche (to Zürichsee, via Escherkanal); inflow Seez 2426, Linth Mollis 2372 Area from Datalakes morphology."
+Bodensee (Obersee),2032,Bodensee (Obersee) - Romanshorn,2288,"Rhein - Neuhausen, Flurlingerbrücke",475.5,no,TO VERIFY. Outflow: Rhein; Neuhausen is downstream of Untersee; inflow Rhein Diepoldsau 2473 Area from Datalakes morphology.
+Bodensee (Untersee),2043,Bodensee (Untersee) - Berlingen,2288,"Rhein - Neuhausen, Flurlingerbrücke",61.0,no,"TO VERIFY. Outflow: Rhein Neuhausen, Flurlingerbrücke (approx.) Area from Datalakes morphology."
+Lago Maggiore,2022;2074,Lago Maggiore - Locarno; Lago Maggiore - Brissago,2020,Ticino - Bellinzona,212.5,yes,TO VERIFY. Outflow: Ticino (Sopraceneri side: Ticino Bellinzona 2020 and Maggia 2368 are inflows); outflow station is in Italy: to find Area from Datalakes morphology.
+Lago di Lugano,2021;2101,"Lago di Lugano - Ponte Tresa; Lago di Lugano - Melide, Ferrera",2167,"Tresa - Ponte Tresa, Rocchetta",47.8,yes,"TO VERIFY. Outflow: Tresa Ponte Tresa, Rocchetta Area from Datalakes morphology."
+Sempachersee,2168,Sempachersee - Sempach,,,14.1,yes,TO VERIFY. Outflow: Sure; no BAFU discharge station in the list Area from Datalakes morphology.
+Hallwilersee,2097,Hallwilersee - Meisterschwanden,,,9.9,partly,TO VERIFY. Outflow: Aa; no BAFU discharge station in the list Area from Datalakes morphology.
+Baldeggersee,2137,Baldeggersee - Gelfingen,2416,"Aabach - Hitzkirch, Richensee",5.2,no,"TO VERIFY. Aabach Hitzkirch is the outflow of Richensee, not Baldeggersee: to verify Area from Datalakes morphology."
+Ägerisee,2031,Ägerisee - Unterägeri,,,7.3,no,"TO VERIFY. Outflow: Lorze; Lorze Frauenthal 2125 is downstream, to verify Area from Datalakes morphology."
+Sarnersee,2088,Sarnersee - Sarnen,2102,Sarneraa - Sarnen,7.1,partly,TO VERIFY. Outflow: Sarneraa Sarnen Area from Datalakes morphology.
+Lac de Joux,2007,Lac de Joux - Le Pont,,,9.5,no,TO VERIFY. Outflow underground (karst) Area from Datalakes morphology.
+Silsersee,2072,Silsersee - Sils Baselgia,,,4.1,no,"TO VERIFY. Engadin lakes, outflow Inn Area from Datalakes morphology."
+Silvaplanersee,2073,Silvaplanersee - Silvaplana,2105,Inn - St. Moritzbad,2.7,no,TO VERIFY. Outflow: Inn; Inn St. Moritzbad is downstream of St. Moritzersee Area from Datalakes morphology.
+St. Moritzersee,2066,St. Moritzersee - St. Moritz,2105,Inn - St. Moritzbad,0.8,no,TO VERIFY. Outflow: Inn St. Moritzbad 2105 Area from Datalakes morphology.

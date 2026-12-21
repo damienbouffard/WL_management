@@ -52,7 +52,7 @@ def test_lake_inflow_skill_floor():
 
 
 def test_national_discharge_physical():
-    ids = pd.read_csv(N / "ids.csv"); Q = np.load(N / "q_sim.npy", mmap_mode="r")
+    ids = pd.read_csv(N / "ids.csv"); Q = np.load(N / "q_sim_v5.npy", mmap_mode="r")
     assert Q.shape[1] == len(ids)
     assert np.nanmin(Q) >= 0
     nan_share = np.isnan(np.asarray(Q[:, ::20])).mean()

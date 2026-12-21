@@ -119,7 +119,7 @@ P2 = {
  ("Lakes", ["Level change = (inflow - outflow + rain - evaporation) / area. Inflow from gauged tributaries plus the regional model for the ungauged part.",
            "Evaporation: Simstrat bulk formula (about 30 % uncertain). Outflow: measured, or reconstructed from the level where no gauge exists (Murten, Neuchatel)."]),
  ("Mitigation tool", ["One outflow slider per regulated lake; effects travel downstream (lake after lake, then river reaches with travel time).",
-           "Outflow follows the simulated level (fitted slope and capacity), so water released early is missing later. Walensee is not regulated; Murten, Neuchatel and Biel share one weir (Port).",
+           "Outflow follows the simulated level (fitted slope and capacity), so water released early is missing later. Rules from the BAFU fact sheets; Walensee and Zug are not levers; Murten, Neuchatel and Biel share one weir (Port).",
            "Objective: minimise the VOLUME above the alert threshold (flood) or below the low-water threshold (drought), summed over all sites of the basin and over the event; lakes are weighted by their level scale.",
            "Lead time: the latest start that keeps 90 % of the reduction, to be compared with the forecast horizon (about 5 days for ICON, a few weeks for seasonal forecasts).",
            "Hindsight analysis on past events with constant lake area, perfect forecast assumed. It is not an operating instruction: rules agreed with the cantons are still open."]),
@@ -135,7 +135,7 @@ P2 = {
  ("Lacs", ["Variation de niveau = (apport - sortie + pluie - évaporation) / surface. Apport : affluents jaugés plus modèle régional pour la partie non jaugée.",
            "Évaporation : formule de Simstrat (incertitude d'environ 30 %). Sortie : mesurée, ou reconstruite à partir du niveau sans station (Morat, Neuchâtel)."]),
  ("Outil de mitigation", ["Un curseur de débit de sortie par lac régulé ; les effets se propagent vers l'aval (lac après lac, puis tronçons avec temps de propagation).",
-           "Le débit de sortie suit le niveau simulé (pente et capacité ajustées) : l'eau lâchée tôt manque ensuite. Walensee non régulé ; Morat, Neuchâtel et Bienne ont un seul barrage (Port).",
+           "Le débit de sortie suit le niveau simulé (pente et capacité ajustées) : l'eau lâchée tôt manque ensuite. Règles des fiches OFEV ; Walensee et Zoug non manœuvrés ; Morat, Neuchâtel et Bienne ont un seul barrage (Port).",
            "Objectif : minimiser le VOLUME au-dessus du seuil d'alerte (crue) ou sous le seuil de basses eaux (étiage), sommé sur tous les sites du bassin et sur l'événement ; les lacs sont pondérés par leur échelle de niveau.",
            "Délai : début au plus tard qui conserve 90 % de la réduction, à comparer à l'horizon de prévision (environ 5 jours pour ICON, quelques semaines pour les prévisions saisonnières).",
            "Analyse a posteriori d'événements passés, surface des lacs constante, prévision supposée parfaite. Ce n'est pas une consigne d'exploitation : les règles avec les cantons restent à définir."]),
@@ -232,8 +232,8 @@ M3 = {
   ["Niveau et débit avec et sans action", "Volume de dépassement avant et après (hm3)", "Délai : début au plus tard (jours avant la pointe) contre horizon de prévision", "Analyse a posteriori, pas une consigne"]),
  ]),
 }
-NOTE3 = {"en": "Discharge (A, B) and temperature (C) are modelled separately. Temperature uses discharge only where it is measured (local version); a joint model is a next step. A quantile-quantile plot of model against measurement is on every river page.",
-         "fr": "Le débit (A, B) et la température (C) sont modélisés séparément. La température n'utilise le débit que là où il est mesuré (version locale) ; un modèle joint est une étape suivante. Un diagramme quantile-quantile modèle contre mesure figure sur chaque page de rivière."}
+NOTE3 = {"en": "Discharge (A, B) and temperature (C) are modelled separately. Temperature uses discharge only where it is measured (local version); a joint model is a next step. A quantile-quantile plot of model against measurement is on every river page. Models tested but not in use (LSTM, hybrid) are on page 5.",
+         "fr": "Le débit (A, B) et la température (C) sont modélisés séparément. La température n'utilise le débit que là où il est mesuré (version locale) ; un modèle joint est une étape suivante. Un diagramme quantile-quantile modèle contre mesure figure sur chaque page de rivière. Les modèles testés mais non utilisés (LSTM, hybride) sont page 5."}
 
 
 def page3(lang):
@@ -271,10 +271,10 @@ P4 = {
      "1 to 2 days ahead, the result would rest mostly on the last measurement and past rain; around 5 days, on the quality of the rain forecast. Scores will be lower than those below."],
  h2="Comparison with simple baselines (our test, 2024-26) and with published work",
  t2=[["Discharge, median NSE", "Value"], ["Climatology / persistence 1 day / 7 days", "0.07 / 0.72 / 0.14"], ["This work: regional / calibrated / + last measurement", "0.70 / 0.81 / 0.86"],
-     ["LSTM, USA, ungauged (Kratzert et al. 2019)", "0.69"], ["LSTM / PREVAH, Switzerland (CH-RUN, HESS 2025)", "0.76 / 0.72"], ["PREVAH calibrated / validation (Viviroli et al. 2009)", "0.75 / 0.72"]],
+     ["LSTM, USA, ungauged (Kratzert et al. 2019)", "0.69"], ["LSTM on our data, 3 networks (same test); blend with this work", "0.69 / 0.71"], ["LSTM / PREVAH, Switzerland (CH-RUN, HESS 2025)", "0.76 / 0.72"], ["PREVAH calibrated / validation (Viviroli et al. 2009)", "0.75 / 0.72"]],
  t3=[["Water temperature, RMSE (deg C)", "Value"], ["Climatology / persistence 1 day / 7 days", "1.79 / 0.62 / 1.51"], ["This work: regional / calibrated (median station)", "1.15 / 0.79"],
-     ["LSTM, USA, unmonitored basins (Rahmani et al. 2021)", "1.13"], ["Deep learning forecast, Swiss unseen stations (Bogner et al. 2025)", "1.15 to 1.47"]],
- n=["Orders of magnitude only: catchments, years, weather data and test designs differ. Literature values from search summaries; to be checked in the papers before citation.",
+     ["LSTM, USA, unmonitored basins (Rahmani et al. 2021)", "1.13"], ["Deep learning forecast, Swiss unseen stations (Padrón et al. 2025)", "1.15 to 1.47"]],
+ n=["Orders of magnitude only: catchments, years, weather data and test designs differ. Literature values come from search summaries and were not all checked in the papers (the HESS publisher blocks automated reading); only the references of the report are verified.",
     "In ungauged basins this work is probably slightly below the best LSTM models. Weak point: extremes (median error about 31 % on the mean annual flood, 29 % on low flows)."]),
 "fr": dict(title="Page 4 : reconstitution ou prévision, et comparaison avec les modèles publiés",
  h1="Fonctionnement actuel : une reconstitution du passé, pas une prévision",
@@ -285,9 +285,9 @@ P4 = {
      "À 1 ou 2 jours, le résultat reposerait surtout sur la dernière mesure et la pluie passée ; vers 5 jours, sur la qualité de la pluie prévue. Les scores seront plus bas que ci-dessous."],
  h2="Comparaison avec des références simples (notre test 2024-26) et avec les publications",
  t2=[["Débit, NSE médian", "Valeur"], ["Climatologie / persistance 1 jour / 7 jours", "0,07 / 0,72 / 0,14"], ["Ce travail : régional / calibré / + dernière mesure", "0,70 / 0,81 / 0,86"],
-     ["LSTM, États-Unis, non jaugé (Kratzert et al. 2019)", "0,69"], ["LSTM / PREVAH, Suisse (CH-RUN, HESS 2025)", "0,76 / 0,72"], ["PREVAH calage / validation (Viviroli et al. 2009)", "0,75 / 0,72"]],
+     ["LSTM, États-Unis, non jaugé (Kratzert et al. 2019)", "0,69"], ["LSTM sur nos données, 3 réseaux (même test) ; mélange avec ce travail", "0,69 / 0,71"], ["LSTM / PREVAH, Suisse (CH-RUN, HESS 2025)", "0,76 / 0,72"], ["PREVAH calage / validation (Viviroli et al. 2009)", "0,75 / 0,72"]],
  t3=[["Température de l'eau, RMSE (°C)", "Valeur"], ["Climatologie / persistance 1 jour / 7 jours", "1,79 / 0,62 / 1,51"], ["Ce travail : régional / calibré (station médiane)", "1,15 / 0,79"],
-     ["LSTM, États-Unis, bassins sans mesure (Rahmani et al. 2021)", "1,13"], ["Prévision par apprentissage profond, stations suisses non vues (Bogner et al. 2025)", "1,15 à 1,47"]],
+     ["LSTM, États-Unis, bassins sans mesure (Rahmani et al. 2021)", "1,13"], ["Prévision par apprentissage profond, stations suisses non vues (Padrón et al. 2025)", "1,15 à 1,47"]],
  n=["Ordres de grandeur seulement : bassins, années, météo et protocoles diffèrent. Valeurs publiées tirées de résumés de recherche ; à vérifier dans les articles avant citation.",
     "En bassin non jaugé, ce travail est probablement un peu sous les meilleurs LSTM. Point faible : les extrêmes (erreur médiane d'environ 31 % sur la crue annuelle moyenne, 29 % sur les bas débits)."]),
 }
@@ -319,10 +319,70 @@ def page4(lang):
     return fig
 
 
+P5 = {
+"en": dict(title="Page 5: which model is which, and which ones are in use",
+ cols=["Model", "What it does", "How (one sentence)", "Status", "Result (test 2024-26)", "Decision"],
+ rows=[
+ ("A  Regional discharge|LightGBM, features V8 (Q v5)", "Natural discharge on every reach of Switzerland", "Gradient-boosted trees fed with weather, snow and ice melt, and catchment descriptors", "IN USE", "NSE 0.70, unseen stations and years", "Basis of the maps and the lake inflows"),
+ ("B  Local calibration|Ridge regression (Q v5 local)", "Corrects A at a gauged station", "Ridge regression of the past residual on season and working-week cycle", "IN USE", "NSE 0.81 (0.86 with last measurement)", "Used on the station pages"),
+ ("C  Water temperature|LightGBM (T v3)", "Temperature of every reach", "Gradient-boosted trees on air temperature, snow, lake temperature, descriptors", "IN USE", "RMSE 1.52 deg C (0.83 calibrated)", "Used on the maps and station pages"),
+ ("D  Lake balance|Lake water balance", "Level and inflow of each lake", "Water balance: inflow - outflow + (rain - evaporation) over the lake area", "IN USE", "Weekly NSE 0.92 on inflow", "Basis of the mitigation tool"),
+ ("E  Mitigation|Replay + optimizer", "What if the outflow had been different", "D replayed with a new outflow, routed downstream, optimizer on the exceedance volume", "IN USE", "Hindsight analysis, not a forecast", "Dashboard tool"),
+ ("F  LSTM|LSTM, PyTorch (lstm_v2)", "Same task as A, with a recurrent neural network", "Network with memory; 3 networks averaged, tuned without the test set", "TESTED", "NSE 0.69 alone; 0.71 blended 30 % with A; extremes not better", "Not adopted: gain of the size of the block-choice noise"),
+ ("G  Hybrid physics model|Bucket model + network (hybrid_aare)", "Same task as A, with water balance built in", "Snow, ice, soil, groundwater and lake stores; a network sets the parameters from catchment descriptors", "TESTED, Aare to Thun", "NSE 0.83 at Thun (A 0.82), 0.78 via lakes; low flows +19 to +33 %; snow, rain, glaciers right", "Not adopted; low flows and temperature to do"),
+ ("H  Variants for extremes|LightGBM variants (q_v6)", "Better floods and low flows", "Weights, transformations and larger trees on A", "TESTED", "No useful gain", "Dropped"),
+ ],
+ flow="How they connect:  weather (rain, temperature)  >  A  >  B (at gauged stations)  >  D lakes  >  E mitigation.   Weather and A also feed C (temperature).   F, G and H are alternatives to A and are not connected to the dashboard.",
+ note="Letters A to E are described on page 3. Nash-Sutcliffe efficiency (NSE): 1 is perfect, 0 is no better than the mean. Strict tests: stations and years never seen by the model."),
+"fr": dict(title="Page 5 : quel modèle est lequel, et lesquels sont utilisés",
+ cols=["Modèle", "Ce qu'il fait", "Comment (une phrase)", "Statut", "Résultat (test 2024-26)", "Décision"],
+ rows=[
+ ("A  Débit régional|LightGBM, features V8 (Q v5)", "Débit naturel sur chaque tronçon de Suisse", "Arbres de décision boostés alimentés par la météo, la fonte de neige et de glace et les descripteurs de bassin", "UTILISÉ", "NSE 0,70, stations et années non vues", "Base des cartes et des apports aux lacs"),
+ ("B  Calibration locale|Régression ridge (Q v5 local)", "Corrige A à une station jaugée", "Régression ridge du résidu passé sur la saison et le cycle de la semaine", "UTILISÉ", "NSE 0,81 (0,86 avec la dernière mesure)", "Utilisé sur les pages de station"),
+ ("C  Température de l'eau|LightGBM (T v3)", "Température de chaque tronçon", "Arbres de décision boostés sur la température de l'air, la neige, la température du lac, les descripteurs", "UTILISÉ", "RMSE 1,52 °C (0,83 calibré)", "Utilisé sur les cartes et les pages de station"),
+ ("D  Bilan des lacs|Bilan hydrique des lacs", "Niveau et apport de chaque lac", "Bilan hydrique : apport - sortie + (pluie - évaporation) sur la surface du lac", "UTILISÉ", "NSE hebdo 0,92 sur l'apport", "Base de l'outil de mitigation"),
+ ("E  Mitigation|Replay + optimizer", "Et si la sortie avait été différente", "D rejoué avec une nouvelle sortie, propagé vers l'aval, optimiseur sur le volume de dépassement", "UTILISÉ", "Analyse a posteriori, pas une prévision", "Outil du tableau de bord"),
+ ("F  LSTM|LSTM, PyTorch (lstm_v2)", "Même tâche que A, avec un réseau de neurones récurrent", "Réseau à mémoire ; 3 réseaux moyennés, réglés sans le jeu de test", "TESTÉ", "NSE 0,69 seul ; 0,71 mélangé à 30 % avec A ; extrêmes pas meilleurs", "Non adopté : gain du même ordre que le bruit du choix des blocs"),
+ ("G  Modèle hybride|Réservoirs + réseau (hybrid_aare)", "Même tâche que A, avec le bilan d'eau intégré", "Réservoirs de neige, glace, sol, nappe et lac ; un réseau fixe les paramètres d'après les descripteurs du bassin", "TESTÉ, Aar jusqu'à Thoune", "NSE 0,83 à Thoune (A 0,82), 0,78 via lacs ; bas débits +19 à +33 % ; neige, pluie, glaciers justes", "Non adopté ; bas débits et température à faire"),
+ ("H  Variantes pour les extrêmes|Variantes LightGBM (q_v6)", "Meilleures crues et bas débits", "Pondérations, transformations et arbres plus grands sur A", "TESTÉ", "Pas de gain utile", "Abandonné"),
+ ],
+ flow="Enchaînement :  météo (pluie, température)  >  A  >  B (aux stations jaugées)  >  D lacs  >  E mitigation.   La météo et A alimentent aussi C (température).   F, G et H sont des alternatives à A, non reliées au tableau de bord.",
+ note="Les lettres A à E sont décrites page 3. Efficacité de Nash-Sutcliffe (NSE) : 1 = parfait, 0 = pas mieux que la moyenne. Tests stricts : stations et années jamais vues par le modèle."),
+}
+
+
+def page5(lang):
+    import textwrap
+    d = P5[lang]; fig = plt.figure(figsize=(11.69, 8.27)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(0, 100); ax.set_ylim(0, 70); ax.axis("off")
+    ax.text(2.5, 66, d["title"], fontsize=15, weight="bold", color=INK)
+    xs, ws = [2.5, 15.5, 31, 52, 61, 80], [12, 14.5, 20, 8, 18, 17.5]
+    for x, c in zip(xs, d["cols"]):
+        ax.text(x, 62.3, c, fontsize=8, weight="bold", color="#555")
+    ax.plot([2.5, 97.5], [61.4, 61.4], color="#bbb", lw=0.8)
+    y = 60.6; H = 6.4
+    for r in d["rows"]:
+        use = r[3].startswith(("IN USE", "UTILISÉ"))
+        ax.add_patch(FancyBboxPatch((2.2, y - H + 0.4), 95.6, H - 0.5, boxstyle="round,pad=0.1,rounding_size=0.5", fc=FILL["done" if use else "wip"], ec=EDGE["done" if use else "wip"], lw=0.9))
+        for k, (x, w, c) in enumerate(zip(xs, ws, r)):
+            if k == 0:   # model letter and name in bold, then the algorithm or code name
+                head, _, algo = c.partition("|")
+                lines = textwrap.wrap(head, 15); n_head = len(lines); lines += textwrap.wrap(algo, 17)
+            else:
+                lines = textwrap.wrap(c, max(int(w * 1.25), 6)); n_head = 99
+            for j, ln in enumerate(lines[:6]):
+                sub_ = k == 0 and j >= n_head
+                ax.text(x, y - 0.6 - j * 0.95, ln, fontsize=6.0 if (sub_ or k) else 7.2, weight="bold" if (k in (0, 3) and not sub_) else "normal",
+                        style="italic" if sub_ else "normal", color=GREEN if (k == 3 and use) else (AMBER if k == 3 else ("#555" if sub_ else "#222")), va="top")
+        y -= H + 0.3
+    ax.text(2.5, y - 0.4, "\n".join(textwrap.wrap(d["flow"], 175)), fontsize=7.4, color=INK, weight="bold", va="top")
+    ax.text(2.5, 2.2, "\n".join(textwrap.wrap(d["note"], 190)), fontsize=6.6, color="#333", va="center")
+    return fig
+
+
 if __name__ == "__main__":
     from matplotlib.backends.backend_pdf import PdfPages
     for lg in ("en", "fr"):
-        f1, out = make(lg); f2 = page2(lg); f3 = page3(lg); f4 = page4(lg)
+        f1, out = make(lg); f2 = page2(lg); f3 = page3(lg); f4 = page4(lg); f5 = page5(lg)
         with PdfPages(out) as pdf:
-            pdf.savefig(f1); pdf.savefig(f2); pdf.savefig(f3); pdf.savefig(f4)
-        f4.savefig(Path(tempfile.gettempdir()) / f"wf4_{lg}.png", dpi=90); plt.close("all"); print(out)
+            pdf.savefig(f1); pdf.savefig(f2); pdf.savefig(f3); pdf.savefig(f4); pdf.savefig(f5)
+        f5.savefig(Path(tempfile.gettempdir()) / f"wf5_{lg}.png", dpi=90); plt.close("all"); print(out)

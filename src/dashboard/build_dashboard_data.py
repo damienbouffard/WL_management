@@ -49,7 +49,6 @@ stor = pd.read_csv(ROOT / "data/Level2/river_storage_by_station_year.csv", dtype
 Q347 = stor.groupby("station").Q347_ref.first()
 ids = pd.read_csv(N / "ids.csv"); dates = pd.DatetimeIndex(pd.read_csv(N / "dates.csv")["date"])
 WTN = np.load(N / "wt_v3n.npy", mmap_mode="r"); WTN_dates = pd.DatetimeIndex(pd.read_csv(N / "wt_v3n_dates.csv")["date"]); WTN_col = {int(e): i for i, e in enumerate(ids.EZGNR)}   # national temperature model v2n
-Qsim = pd.DataFrame(np.load(N / "q_sim.npy", mmap_mode="r")[:, :], index=dates, columns=ids.EZGNR)
 
 
 def num(v):

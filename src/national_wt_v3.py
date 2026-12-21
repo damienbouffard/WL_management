@@ -5,7 +5,7 @@ outermost upstream lake). No discharge, hydropower or karst descriptors (they ar
 Steps: (1) spatial block CV at the BAFU stations (8 blocks, seed 0, trained 1999-2025) -> data/Level2/wt_v2/cv_predictions_national_model_v3.csv, used to
 validate the model that is applied to ungauged rivers; (2) final model on all stations -> models/river_temp_v3n.txt; (3) prediction for all catchments
 over FROM..end of the forcing -> data/Level2/national/wt_v3n.npy (days x catchments, deg C) and wt_v3n_dates.csv.
-Run from the project root: python src/national_wt_v2.py
+Run from the project root: python src/national_wt_v3.py [--no-lakes]
 """
 import sys
 import warnings
@@ -65,7 +65,8 @@ def lake_links(ids):
 
 
 if __name__ == "__main__":
-    model = cv_and_final()
+    nolakes = "--no-lakes" in sys.argv   # counterfactual of src/no_lakes.py: same model, lake descriptors removed, only lake-fed catchments
+    model = lgb.Booster(model_file=str(ROOT / "data/Level2/models/river_temp_v3n.txt")) if nolakes else cv_and_final()
     ids = pd.read_csv(N / "ids.csv"); dates = pd.DatetimeIndex(pd.read_csv(N / "dates.csv")["date"]); sel = np.where(dates >= FROM)[0]
     rain, tabs, swe, melt, winp = (np.load(N / f"{k}.npy", mmap_mode="r") for k in ("rain", "tabs", "swe", "melt", "winp"))
     ez = pd.read_csv(ROOT / "data/Level1/catchments/ezg_all_static.csv").set_index("EZGNR")
@@ -77,6 +78,8 @@ if __name__ == "__main__":
     Q = np.full((len(sel), len(ids)), np.nan, np.float32)
     STAT = [c for c in feats if c in ez.columns and c != "rain_mean_annual_mm"]
     for j in range(len(ids)):
+        if nolakes and not links[ids.EZGNR[j]][0]:
+            continue
         pj = pd.Series(np.asarray(rain[:, j]), index=dates); tj = pd.Series(np.asarray(tabs[:, j]), index=dates)
         sn = pd.DataFrame({"swe_mm": np.asarray(swe[:, j]), "melt_mm": np.asarray(melt[:, j]), "water_input_mm": np.asarray(winp[:, j])}, index=dates)
         f = all_features(pj, tj, sn); row = ez.loc[ids.EZGNR[j]]
@@ -87,7 +90,7 @@ if __name__ == "__main__":
         gs = GL.glac_frac.get(e_, 0.0); zg = GL.glac_z_mean.get(e_, np.nan); zg = row.mean_z if not (gs > 0 and np.isfinite(zg)) else zg
         f["gs"] = gs; f["gs_z"] = zg; f["gm7s"] = gs * np.maximum(f.Tmean7 - 0.0065 * (zg - row.mean_z), 0); f["gm30s"] = gs * np.maximum(f.Tmean30 - 0.0065 * (zg - row.mean_z), 0)
         f["hpn_q"] = HP.hp_qturb_m3s.get(e_, 0.0) * 86.4 / area; f["hpn_qs"] = HP.hp_storage_qturb_m3s.get(e_, 0.0) * 86.4 / area; f["hpn_res"] = HP.res_vol_Mm3.get(e_, 0.0) * 1e3 / area
-        keep, share, w = links[ids.EZGNR[j]]; keep = [k for k in keep if k in tw.columns]
+        keep, share, w = links[ids.EZGNR[j]]; keep = [] if nolakes else [k for k in keep if k in tw.columns]
         if keep:
             ww = np.array([W[k] for k in keep]); ww = ww / ww.sum(); tl = sum(a * tw[k] for a, k in zip(ww, keep))
             f["lake_share"] = share; f["T_lake"] = tl; f["T_lake3"] = tl.rolling(3, min_periods=1).mean(); f["T_lake_anom"] = tl - f.Tmean30
@@ -98,5 +101,7 @@ if __name__ == "__main__":
         Q[:, j] = y
         if j % 1000 == 0:
             print(j, "/", len(ids), flush=True)
+    if nolakes:
+        np.save(N / "wt_v3n_nolakes.npy", Q); sys.exit(0)
     np.save(N / "wt_v3n.npy", Q); pd.DataFrame({"date": dates[sel]}).to_csv(N / "wt_v3n_dates.csv", index=False)
     print("done", Q.shape)
