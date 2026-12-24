@@ -112,6 +112,26 @@
         <div class="card"><h2>Qualité du modèle (calage et validation)</h2><div data-draw="quality" data-source="wl_sites wl_events">—</div></div>
       </div>
 
+      <div class="card" id="card-qsheet">
+        <h2>Fiche qualité : scores par modèle et par période</h2>
+        <p class="muted">Période de développement 1999-2023, période de test indépendante 2024-2026 (identique pour tous les modèles). Références : climatologie du jour (sans mesure) et persistance (mesure de la veille). Les modèles n'utilisent pas la mesure de la veille : la persistance est donc une référence très exigeante à un jour d'échéance.</p>
+        <div class="scroll" data-draw="qsheet" data-source="wl_quality wl_sites">—</div>
+      </div>
+
+      <div class="card" id="card-fcast">
+        <h2>Prévision à 5 jours</h2>
+        <p class="muted" data-draw="fcast_note" data-source="wl_forecast">—</p>
+        <div class="chart dash-skeleton" data-draw="fcast" data-source="wl_forecast wl_sites" role="group" aria-label="Prévision à 5 jours">—</div>
+        <div class="scroll" data-draw="fcast_table" data-source="wl_forecast wl_sites">—</div>
+      </div>
+
+      <div class="card" id="card-scen">
+        <h2>Scénarios hydrologiques sur 9 129 bassins versants</h2>
+        <p class="muted">Modèle hybride (physique avec paramètres appris), réseaux entraînés sur les 140 stations, appliqués à tous les bassins (2000-2025). Réponse du débit à +2 K et à +10 % de précipitations, et bilan simulé des glaciers. Test indépendant par blocs spatiaux : NSE médian 0,61 (modèle d'arbres : 0,68) ; le modèle conserve la masse, jamais moins d'eau avec plus de pluie. Ce sont des sensibilités, pas des prévisions climatiques. La carte du bilan des glaciers est encore grossière.</p>
+        <img src="/_blob/8415e448b35e6168b094a8439a4b87a5" alt="Cartes de la réponse du débit à +2 K et à +10 % de précipitations, et bilan des glaciers" style="width:100%;height:auto;display:block">
+        <p class="muted">Médiane suisse pour +2 K : débit moyen −5 %, hiver +15 %, été −13 %.</p>
+      </div>
+
       <div class="card">
         <h2>Calage : observation et modèle sur toute la période</h2>
         <p class="muted" data-draw="val_note">—</p>
@@ -227,7 +247,7 @@
   const siteName = (id) => { const s = byId(rows('wl_sites'), id); return s ? s.name : id; };
   function setView(v) { ST.view = v; document.getElementById('view-map').hidden = v !== 'map'; document.getElementById('view-site').hidden = v !== 'site'; rerunAll(); window.scrollTo && window.scrollTo(0, 0); }
   function openSite(id) { ST.site = id; ST.evi = 0; if (typeof MS !== 'undefined') { MS.key = null; } ST.ev = 'flood'; ST.evLevel = id.startsWith('L_') ? 2 : 1; document.getElementById('ev-flood').setAttribute('aria-pressed', 'true'); document.getElementById('ev-drought').setAttribute('aria-pressed', 'false'); setView('site'); }
-  const NAMES = ['wt_gate', 'lead', 'week', 'map', 'legend', 'watch', 's_name', 's_sub', 's_badges', 's_kpis', 'recent_note', 'recent', 'thresholds', 'quality', 'val_note', 'weekly', 'qq', 'ev_table', 'ev_chart', 'ev_note', 'wt_kpis', 'wt_note', 'wt_recent', 'wt_scatter', 'wt_month', 'wt_weekly', 'mitig_intro', 'mitig_ctl', 'mitig_sum', 'mitig_charts', 'legal'];
+  const NAMES = ['wt_gate', 'lead', 'week', 'map', 'legend', 'watch', 's_name', 's_sub', 's_badges', 's_kpis', 'recent_note', 'recent', 'thresholds', 'quality', 'qsheet', 'fcast_note', 'fcast', 'fcast_table', 'val_note', 'weekly', 'qq', 'ev_table', 'ev_chart', 'ev_note', 'wt_kpis', 'wt_note', 'wt_recent', 'wt_scatter', 'wt_month', 'wt_weekly', 'mitig_intro', 'mitig_ctl', 'mitig_sum', 'mitig_charts', 'legal'];
   function rerunAll() { NAMES.forEach((n) => { try { dash.draw(n); } catch (e) {} }); }
 
   // ---- controls (listeners only)
@@ -409,6 +429,62 @@
     }
     const d = document.createElement('details'); const sm = document.createElement('summary'); sm.textContent = 'Comment lire ces scores'; d.appendChild(sm);
     const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'NSE : 1 = parfait, 0 = pas mieux que la moyenne. Le NSE du log pèse les étiages, le NSE simple pèse les crues. Biais de volume : écart relatif du volume écoulé sur la période. Ces scores sont calculés sur des stations non vues à l\'entraînement.'; d.appendChild(p); el.appendChild(d);
+  });
+
+  reg('qsheet', (el) => {
+    const s = cur(), Q = rows('wl_quality'); if (!s || !Q) { el.textContent = '—'; return; }
+    el.replaceChildren(); const q = byId(Q, s.id);
+    const P = (t, cls) => { const p = document.createElement('p'); p.textContent = t; if (cls) p.className = cls; p.style.marginBottom = '6px'; el.appendChild(p); return p; };
+    if (!q) { P('Pas de fiche qualité pour ce site (lac, ou station sans modèle comparable).', 'muted'); return; }
+    const MN = { regional: 'Modèle régional', calibrated: 'Modèle calibré', climatology: 'Climatologie (référence)', persistence: 'Persistance (référence)', natural: 'Modèle naturel (sans exploitation)', learned: 'Exploitation apprise (station régulée)' }, PN = { development: 'Développement', test: 'Test 2024-2026' };
+    const table = (head, body) => { const tb = document.createElement('table'), th = document.createElement('thead'), tr = document.createElement('tr'); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; tr.appendChild(c); }); th.appendChild(tr); tb.appendChild(th); const bd = document.createElement('tbody'); body.forEach((r) => { const t = document.createElement('tr'); r.forEach((v) => { const d = document.createElement('td'); d.textContent = v; t.appendChild(d); }); bd.appendChild(t); }); tb.appendChild(bd); el.appendChild(tb); };
+    const vars = [['Q', 'Débit', ['KGE', 'r', 'alpha', 'beta', 'NSE', 'NSE_log', 'bias_pct', 'RMSE', 'skill_vs_clim'], ['KGE', 'r', 'α', 'β', 'NSE', 'NSE log', 'Biais %', 'RMSE m³/s', 'Gain / clim.']], ['WT', 'Température de l\'eau', ['RMSE', 'MAE', 'bias', 'r', 'NSE', 'skill_vs_clim'], ['RMSE °C', 'MAE °C', 'Biais °C', 'r', 'NSE', 'Gain / clim.']]];
+    vars.forEach(([k, name, keys, labs]) => {
+      const sc = q[k]; if (!sc) return; const h = document.createElement('h3'); h.textContent = name; h.style.marginTop = '8px'; el.appendChild(h);
+      const body = []; ['regional', 'natural', 'calibrated', 'learned', 'climatology', 'persistence'].forEach((m) => ['development', 'test'].forEach((p) => { const z = sc[m] && sc[m][p]; if (z) body.push([MN[m], PN[p], ...keys.map((f) => NF(z[f], f === 'RMSE' || f === 'bias_pct' ? 1 : 2))]); }));
+      table(['Modèle', 'Période', ...labs], body);
+      const b = q.best && q.best[k]; if (b) P(`Meilleur modèle sur la période de test : ${MN[b[0]] || b[0]}.`, 'muted');
+    });
+    if (q.fl) {
+      const h = document.createElement('h3'); h.textContent = 'Crues par degré de danger OFEV (moyennes journalières, seuils mis à l\'échelle de HQ2)'; h.style.marginTop = '8px'; el.appendChild(h);
+      const body = []; ['regional', 'calibrated'].forEach((m) => ['all', 'test'].forEach((p) => ['2', '3', '4'].forEach((l) => { const z = q.fl[m] && q.fl[m][p] && q.fl[m][p][l]; if (z && (z[0] || z[2])) body.push([MN[m], p === 'all' ? 'Toute la période' : 'Test 2024-2026', 'Degré ' + l, String(z[0]), z[0] ? NF(z[1] / z[0], 2) : '—', String(z[3]), z[2] ? NF(z[3] / z[2], 2) : '—', z[4] == null ? '—' : NF(z[4], 0) + ' %', z[5] == null ? '—' : NF(z[5], 0) + ' j']); })));
+      if (body.length) table(['Modèle', 'Période', 'Niveau', 'Événements', 'Détection', 'Fausses alarmes', 'Taux de fausses alarmes', 'Erreur de pointe', 'Décalage'], body);
+    }
+    P('KGE : 1 = parfait (corrélation r, rapport des écarts-types α, rapport des moyennes β). Gain / clim. : 1 − RMSE du modèle / RMSE de la climatologie. Les stations de la validation croisée n\'ont pas servi à l\'entraînement du modèle régional ; le modèle calibré apprend le décalage de la station sur 1999-2023. Les fiches PDF détaillées (QQ, climatologie par semaine, régimes) sont produites par src/station_sheets.py.', 'muted');
+  });
+
+  // ---- 5-day forecast (src/dashboard/build_forecast.py)
+  const fcRow = () => { const s = cur(), F = rows('wl_forecast'); return s && F ? { s, r: byId(F, s.id) } : { s, r: null }; };
+  reg('fcast_note', (el) => {
+    const { s, r } = fcRow();
+    el.textContent = !s ? '—' : (r ? `Run ICON-CH2-EPS du ${r.run.slice(0, 4)}-${r.run.slice(4, 6)}-${r.run.slice(6, 8)} ${r.run.slice(8)} UTC, 21 membres. ` : 'Pas de prévision pour ce site. ') + (s && s.kind === 'lake' ? 'Niveau : bande 10-90 % des membres, ligne = médiane, pointillé = maximum. Le niveau est prévu par une variation de niveau apprise (LightGBM sur les années précédentes : niveau et tendance, apports observés et prévus, saison, jour de la semaine) ; elle bat la persistance à 3-5 jours pour les 12 lacs (test 2024-2026 avec apports parfaits, sans l'erreur de la prévision des apports).' : 'Débit : ligne = contrôle (calibré, corrigé par la dernière mesure), bande = 10-90 % des membres, pointillé = maximum, point = pointe corrigée de la sous-estimation habituelle des crues (−19 % → −9 % sur les maxima annuels). Les alertes utilisent les valeurs non corrigées : « vigilance » = un membre atteint 0,8 × seuil du modèle, « alerte » = le contrôle atteint le seuil.');
+  });
+  reg('fcast', (el) => {
+    const { s, r } = fcRow(); el.classList.remove('dash-skeleton'); el.replaceChildren(); if (!s || !r) { el.textContent = '—'; return; }
+    const lake = s.kind === 'lake', n = r.n, t0 = parse(r.d0).getTime(), T = (i) => new Date(t0 + i * 864e5), f = frame(el, 240, 16, 56);
+    const th = lake ? [] : thresholdsFor(s).filter((q) => q.kind === 'flood');
+    const all = [...r.p10, ...r.p90, ...r.max, ...(r.pmax || []), ...r.ctrl], lo = d3.min(all), hi = d3.max(all);
+    const x = d3.scaleTime().domain([T(0), T(n - 1)]).range([f.m.l, f.W - f.m.r]), y = d3.scaleLinear().domain([lo - (hi - lo) * 0.1 - 1e-6, hi + (hi - lo) * 0.1 + 1e-6]).nice().range([f.H - f.m.b, f.m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${f.W} ${f.H}`).attr('width', f.W).attr('height', f.H).attr('role', 'img').attr('aria-label', 'Prévision à 5 jours');
+    axes(svg, x, y, f, (v) => NF(v, lake ? 2 : (hi < 30 ? 1 : 0)));
+    const ys = (a) => a.map((v, i) => ({ t: T(i), v }));
+    svg.append('path').attr('d', d3.area().x((d) => x(d.t)).y0((d) => y(d.a)).y1((d) => y(d.b))(r.p10.map((a, i) => ({ t: T(i), a, b: r.p90[i] })))).style('fill', 'var(--cds-chart-muted, #bbb)').attr('opacity', 0.45);
+    const ln = (a) => d3.line().x((d) => x(d.t)).y((d) => y(d.v))(ys(a));
+    svg.append('path').attr('d', ln(r.max)).attr('fill', 'none').style('stroke', dash.colors[1] || '#c33').attr('stroke-width', 1.2).attr('stroke-dasharray', '4,3');
+    svg.append('path').attr('d', ln(lake ? r.p50 : r.ctrl)).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2);
+    if (r.pmax) r.pmax.forEach((v, i) => { if (Math.abs(v - r.max[i]) > 1e-6) svg.append('circle').attr('cx', x(T(i))).attr('cy', y(v)).attr('r', 3.5).style('fill', dash.colors[1] || '#c33'); });
+    th.filter((q) => q.v >= y.domain()[0] && q.v <= y.domain()[1]).forEach((q) => { svg.append('line').attr('x1', f.m.l).attr('x2', f.W - f.m.r).attr('y1', y(q.v)).attr('y2', y(q.v)).style('stroke', q.col).attr('stroke-width', 1.2).attr('stroke-dasharray', '5,3'); });
+  });
+  reg('fcast_table', (el) => {
+    const { s, r } = fcRow(); el.replaceChildren(); if (!s || !r) { el.textContent = ''; return; }
+    const lake = s.kind === 'lake', tb = document.createElement('table'), hd = document.createElement('tr'), D = (i) => new Date(parse(r.d0).getTime() + i * 864e5).toLocaleDateString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' });
+    const cols = ['', ...r.ctrl.map((_, i) => D(i))]; cols.forEach((h) => { const c = document.createElement('th'); c.textContent = h; hd.appendChild(c); }); tb.appendChild(hd);
+    const line = (lab, a, d) => { const tr = document.createElement('tr'), c0 = document.createElement('td'); c0.textContent = lab; tr.appendChild(c0); a.forEach((v) => { const c = document.createElement('td'); c.textContent = typeof v === 'number' ? NF(v, d) : v; tr.appendChild(c); }); tb.appendChild(tr); };
+    const u = lake ? ' (m)' : ' (m³/s)', d = lake ? 2 : (Math.max(...r.max) < 30 ? 1 : 0);
+    line((lake ? 'Médiane' : 'Contrôle') + u, lake ? r.p50 : r.ctrl, d); line('10 %' + u, r.p10, d); line('90 %' + u, r.p90, d); line('Maximum' + u, r.max, d);
+    if (r.pmax) line('Pointe corrigée' + u, r.pmax, d);
+    if (r.warn) { const L = (v) => (v ? 'niveau ' + v : '—'); line('Alerte (contrôle)', r.warn.map(L), 0); line('Vigilance (un membre)', r.watch.map(L), 0); }
+    el.appendChild(tb);
   });
 
   // ---- chart helpers

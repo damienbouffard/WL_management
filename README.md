@@ -22,7 +22,7 @@ Demonstration prototype; see `CLAUDE.md` for aims and rules, `LOG.md` for the hi
 | 7c. Catchment audit | `audit_catchments.py CAMELS_TOPO_CSV` | `data/Level2/catchment_audit/` |
 | 7b. Dashboard | `download_return_periods.py`, `dashboard/build_dashboard_data.py`, `dashboard/index.html` | `data/Level2/dashboard_v2/`, artifact `960aea07-...` |
 | 8a. Uncertainty | `reach_uncertainty.py` (before `dashboard/build_rivers.py`) | `national/uncertainty.csv` |
-| Experiments | `q_v6_extremes.py`, `lstm_benchmark.py`, `lstm_v2.py` (tuned LSTM ensemble), `hybrid_aare.py eval` (hybrid model on the Aare down to Thun; all need PyTorch), `national_wt_v3.py --no-lakes` then `no_lakes.py` | `data/Level2/q_v6`, `lstm`, `figures/no_lakes_*.png` |
+| Experiments | `q_v6_extremes.py`, `lstm_benchmark.py`, `lstm_v2.py` (tuned LSTM ensemble), `hybrid_aare.py eval` (hybrid model on the Aare down to Thun), `hybrid_basins.py train|eval reuss|rhone [_lq]` (same test on the Reuss to Lucerne and the Rhone to Lake Geneva; `hybrid_lgb_coupling.py aare|reuss|rhone` (second-stage LightGBM on hybrid states), `catchment_prelim.py` (preliminary daily MeteoSwiss grids for the days after the last monthly file), `forecast_chain.py` (discharge forecast from the archived ICON ensemble), `forecast_lakes.py` (level forecast of Lakes Lucerne and Geneva from it), `archive_icon.py` (daily ICON-CH2-EPS archive reduced to station catchments; needs eccodes), `hydropower_learning.py [transfer]` (learned operation on the Rhone gauges, needs the Rhone hybrid run first) all need PyTorch), `national_wt_v3.py --no-lakes` then `no_lakes.py` | `data/Level2/q_v6`, `lstm`, `figures/no_lakes_*.png` |
 | 8. Documents | `workflow_pdf.py`, `report_pdf.py` (23-page AI-generated report; figures by `report_figures.py`) | `documents/` |
 
 Shared modules: `water_balance.py` (reading BAFU series, net inflow), `regional_features.py` (features and snow model), `morphology.py` (Datalakes area vs depth), `bafu_api.py`.
@@ -39,5 +39,13 @@ BAFU hydrological data (data.bafu.admin.ch, hydrodaten.admin.ch), BAFU topograph
 (data.geo.admin.ch), Datalakes lake morphology (Eawag), Simstrat on Alplakes (Eawag), CAMELS-CH (Zenodo 10.5281/zenodo.15025258), BAFU lake-regulation fact sheets (2020).
 
 ## Operational use (foundations)
-- Forecasts: ICON-CH2-EPS (120 h) and the localized forecast (192 h) of MeteoSwiss are only available for the last 24 h of runs: they must be archived every day (`src/operational/archive_icon.py`).
+- Forecasts: ICON-CH2-EPS (120 h) and the localized forecast (192 h) of MeteoSwiss are only available for the last 24 h of runs: they must be archived every day with `src/archive_icon.py` (reduces each run to the station catchments, resumes broken downloads; first archived run 23 December 2026). `src/national_forecast.py` gives the natural discharge of all 9129 catchments for 5 days (21 members; run by `src/run_daily.py`). The older raw-GRIB archiver (11 MB per variable and step) is superseded and moved to `obsolete/archive_icon_raw_grib.py`.
 - Pre-release actions are only considered within 7 days of the peak.
+
+## Added 2026-12-24
+- `src/flood_alerts.py` (peak-corrected columns and warning/watch levels, called by `forecast_chain.py`), `src/extremes_correction.py` (tail ratio), `src/flood_classifier.py` (rain-and-model classifier, tested, not used), `src/hybrid_synthesis.py`, `src/hybrid_blend.py` (hybrid and tree-model blend, not adopted).
+- `src/national_postprocess.py` (station-calibrated national forecast and map, run by `run_daily.py`), `src/lake_sheets.py` (`documents/lake_sheets.pdf`), `src/framework_figures.py` (schematics), `src/dashboard/build_forecast.py` (dataset `wl_forecast`; upload `data/Level2/dashboard_v2/forecast.json` by hand after the daily run).
+- `src/dashboard/index.html` is now the live page of 2026-12-24 (the previous file is in `src/obsolete/`).
+- `src/lake_operation_learning.py` (learned level change per lake; models in `data/Level2/forecast/lake_learning_models/`, used by `forecast_lakes.py`), `src/q_v6_search.py` (regional v6 search, not adopted).
+- `src/hybrid_national.py`, `src/hybrid_national_maps.py`, `src/hybrid_national_summary.py`: national hybrid scenario runs and the leave-block-out test.
+- 2026-12-24: dashboard card #card-scen (national hybrid scenarios, image asset) added; page version 32.

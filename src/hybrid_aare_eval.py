@@ -26,18 +26,23 @@ def m3s(q_mm, st):
     return q_mm * H.D.loc[st, "area_km2"].to_numpy(float) / 86.4
 
 
+TAG = ""   # variant of the trained networks (e.g. "_gd_hr_lq"): networks net{TAG}_s*.pt, outputs with the same suffix
+
+
 # ---------------------------------------------------------------- hybrid
 def run_hybrid(st, ref, dP=1.0, dT=0.0):
     """Mean over the seeds. Returns DataFrames (days x stations): discharge m3/s, swe mm, glacier mass balance mm/d."""
     nets = []
-    for f in sorted(H.OUT.glob("net_s[012].pt")):
-        n = H.ParamNet(len(H.STATIC)); n.load_state_dict(torch.load(f)); n.eval(); nets.append(n)
+    for f in sorted(H.OUT.glob(f"net{TAG}_s[012].pt")):
+        n = H.ParamNet(len(H.STATIC), H.PARAMS_HR if "_hr" in TAG else H.PARAMS); n.load_state_dict(torch.load(f)); n.eval(); nets.append(n)
     assert len(nets) == 3, "train seeds 0, 1, 2 first"
     A = H.attributes(st, ref); frac, ice = map(torch.from_numpy, H.band_fractions(st))
     cap = torch.from_numpy(H.D.loc[st, "hpn_res"].to_numpy(np.float32)); dzb = H.band_offsets(st)
     P, TB, PET = H.forcing(st, dP, dT); sins, summer = H.season()
     with torch.no_grad():
-        out = [H.simulate(P, TB, PET, sins, summer, frac, ice, cap, dzb, n(A)) for n in nets]
+        dyn = H.glacier_state(*H.glacier_dyn(st), 0) if "_gd" in TAG else None
+        hp = (torch.from_numpy(H.D.loc[st, "hpn_qs"].to_numpy(np.float32)), torch.from_numpy((H.dates.dayofweek >= 5).astype(np.float32))) if "_hr" in TAG else None
+        out = [H.simulate(P, TB, PET, sins, summer, frac, ice, cap, dzb, n(A), dyn=dyn, hp=hp) for n in nets]
     q, swe, mb = (sum(o[k] for o in out).numpy() / len(out) for k in range(3))
     frame = lambda v: pd.DataFrame(v, index=H.dates, columns=st)  # noqa: E731
     return frame(m3s(q, st)), frame(swe), frame(mb)
@@ -269,19 +274,19 @@ def evaluate():
     lstations = sorted(set(TARGETS + train_st))
     g = run_lgb(model, lstations)
     sims = {"hybrid (with lakes)": semi, "hybrid (lumped)": q[TARGETS], "LightGBM": g[TARGETS]}
-    t = score_table(sims, TARGETS); t.to_csv(H.OUT / "scores_aare.csv", index=False, float_format="%.3f")
+    t = score_table(sims, TARGETS); t.to_csv(H.OUT / f"scores_aare{TAG}.csv", index=False, float_format="%.3f")
     print("\n=== Aare down to Thun, left out of training ===")
     print(t[t.period != "training years"].set_index(["station", "period", "model"]).sort_index().round(2).to_string())
-    o = score_table({"hybrid": q[train_st], "LightGBM": g[train_st]}, train_st); o.to_csv(H.OUT / "scores_other.csv", index=False, float_format="%.3f")
+    o = score_table({"hybrid": q[train_st], "LightGBM": g[train_st]}, train_st); o.to_csv(H.OUT / f"scores_other{TAG}.csv", index=False, float_format="%.3f")
     a = o.assign(low=o.low.abs(), peak=o.peak.abs(), vol=o.vol.abs()).groupby(["period", "model"])[["nse", "nse_log", "vol", "low", "peak"]].median()
     print("\n=== other stations (in training, different years): medians ===\n", a.round(3).to_string())
 
-    lr = lake_report(rules, lakes_h, lakes_q); lr.to_csv(H.OUT / "scores_lakes.csv", index=False, float_format="%.3f")
+    lr = lake_report(rules, lakes_h, lakes_q); lr.to_csv(H.OUT / f"scores_lakes{TAG}.csv", index=False, float_format="%.3f")
     print("\n=== lakes (level RMSE in m; outflow NSE) ===\n", lr.round(3).to_string(index=False))
 
-    sc = swe_check(swe); sc.to_csv(H.OUT / "check_swe.csv", index=False, float_format="%.3f")
+    sc = swe_check(swe); sc.to_csv(H.OUT / f"check_swe{TAG}.csv", index=False, float_format="%.3f")
     print("\n=== snow (CAMELS-CH) ===\n", sc.round(2).to_string(index=False))
-    gc = glacier_check(mb); gc.to_csv(H.OUT / "check_glacier.csv", index=False, float_format="%.3f")
+    gc = glacier_check(mb); gc.to_csv(H.OUT / f"check_glacier{TAG}.csv", index=False, float_format="%.3f")
     print("\n=== glacier mass balance (GLAMOS geodetic), m w.e. per year ===\n", gc.round(2).to_string(index=False))
 
     rows = []
@@ -289,10 +294,10 @@ def evaluate():
     sw = pd.DataFrame(semi_distributed(qw, rules)[0]); st_ = pd.DataFrame(semi_distributed(qt, rules)[0])
     rows += response(semi, pd.concat([qw[["2019", "2109", "2646"]], sw], axis=1), pd.concat([qt[["2019", "2109", "2646"]], st_], axis=1), TARGETS, "hybrid")
     rows += response(g, run_lgb(model, TARGETS, dP=1.1), run_lgb(model, TARGETS, dT=2.0), TARGETS, "LightGBM")
-    r = pd.DataFrame(rows).sort_values(["station", "model"]); r.to_csv(H.OUT / "check_response.csv", index=False, float_format="%.3f")
+    r = pd.DataFrame(rows).sort_values(["station", "model"]); r.to_csv(H.OUT / f"check_response{TAG}.csv", index=False, float_format="%.3f")
     print("\n=== response to +10 % rain and +2 deg C ===\n", r.round(2).to_string(index=False))
 
-    semi.join(g[TARGETS].add_suffix("_lgb")).to_csv(H.OUT / "discharge_aare.csv", float_format="%.3f")
+    semi.join(g[TARGETS].add_suffix("_lgb")).to_csv(H.OUT / f"discharge_aare{TAG}.csv", float_format="%.3f")
     figures(semi, g, lakes_h, rules)
 
 
@@ -311,5 +316,5 @@ def figures(semi, g, lakes_h, rules):
         ax[k, 1].set_ylabel("Thunersee level (m)")
     ax[0, 0].legend(frameon=False, ncol=3)
     fig.suptitle("Aare at Thun, left out of training (2003, 2018, 2022: warm dry years, also excluded in time)")
-    fig.savefig(H.ROOT / "figures/hybrid_aare_thun.png", dpi=130)
+    fig.savefig(H.ROOT / f"figures/hybrid_aare_thun{TAG}.png", dpi=130)
     plt.close(fig)

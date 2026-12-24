@@ -17,7 +17,7 @@ Run from the project root, after creating the target folders.
 | `bafu_catchments/` | catchment subdivision of Switzerland | STAC collection `ch.bafu.wasser-einzugsgebietsgliederung` | `bash src/download_meteo_catchments.sh` |
 | `bafu_stats/pdf_hq/`, `pdf_nq/` | flood and low-flow statistics per station (PDF) | `https://www.hydrodaten.admin.ch/documents` | `python src/download_return_periods.py UNZIPPED_HQ_DIR UNZIPPED_NQ_DIR` (needs the two shapefiles of section 2) |
 | `simstrat/` | simulated lake temperature at 1 m depth | Alplakes API (Eawag), `https://alplakes-api.eawag.ch` | `python src/download_simstrat.py` |
-| `icon_ch2_eps/` | ICON-CH2-EPS forecasts (no files archived yet) | STAC collection `ch.meteoschweiz.ogd-forecasting-icon-ch2`; only the last 24 h are online | `python src/operational/archive_icon.py` |
+| `icon_ch2_eps/` | ICON-CH2-EPS forecasts, 21 members, reduced to the mean over each station catchment (one `.npz` per run, from 23 December 2026; raw GRIB files are not kept) | STAC collection `ch.meteoschweiz.ogd-forecasting-icon-ch2`; only the last 24 h are online | `python src/archive_icon.py` once a day (see the script header) |
 
 ## 2. Retrieved by hand
 
@@ -27,6 +27,9 @@ Run from the project root, after creating the target folders.
 | `bafu/regulation/` | 8 lake-regulation fact sheets (PDF) | <https://www.bafu.admin.ch/fr/regulations-importantes> |
 | `bafu_stats/*.zip` | Q347, mean discharge, flood and low-flow statistics, temperature stations | STAC collections `ch.bafu.hydrologie-q347`, `ch.bafu.mittlere-abfluesse`, `ch.bafu.hydrologie-hochwasserstatistik`, `ch.bafu.hydrologie-niedrigwasserstatistik`, `ch.bafu.hydrologie-wassertemperaturmessstationen` |
 | `bfe_hydropower/` | hydropower plants and supervised dams (GeoPackage) | STAC collections `ch.bfe.statistik-wasserkraftanlagen`, `ch.bfe.stauanlagen-bundesaufsicht` |
+| `bfe_hydro_energy/ogd17_fuellungsgrad_speicherseen.csv` | weekly energy content of the storage lakes (GWh) for Valais, Graubuenden, Ticino, rest of Switzerland and total, Sunday 24:00 (dated Monday), 2000-01-03 to 2026-12-21 | `https://www.bfe-ogd.ch/ogd17/ogd17_fuellungsgrad_speicherseen.csv` (BFE, open data, attribution required) |
+| `bfe_hydro_energy/ogd104_stromproduktion_swissgrid.csv` | daily production by type (run-of-river, storage, nuclear, thermal, PV, wind) in GWh from 2015; storage values end on 22 December 2026, run-of-river values run on to 3 January 2027 (model values, to be checked); part of the daily values is modeled | `https://www.bfe-ogd.ch/ogd104_stromproduktion_swissgrid.csv` (BFE, energiedashboard.ch). Downloads need a browser-like User-Agent header. |
+| `envidat_swiss_elec/` | `hydropower.zip` (unzipped in `hydropower/`): 69 plants (turbine and pump flow and power, reservoir links), 68 reservoirs (volume, altitude, coordinates, names), hourly natural inflow 2009-2019 (units stated as m3/s, but values of 10^3 to 10^4 suggest another unit: to check before use); `swissgrid_data.zip` (grid nodes, not used); `readme.txt`. CC-BY 4.0, EPFL | EnviDat dataset swiss-elec, `https://www.envidat.ch/dataset/swiss-elec` (files at `zhw-b.s3.cloud.switch.ch`) |
 | `swisstopo/` | swissBOUNDARIES3D, January 2026 | STAC collection `ch.swisstopo.swissboundaries3d`, item `swissboundaries3d_2026-01` |
 | `meteoswiss_smn/` | daily station data | STAC collection `ch.meteoschweiz.ogd-smn`, files `ogd-smn_<station>_d_historical.csv` and `_recent.csv`; stored here without the `ogd-smn_` prefix (copied from the `WaterLevel` project) |
 | `camels_ch/` | CAMELS-CH, version 0.9 | Zenodo, <https://doi.org/10.5281/zenodo.15025258> |

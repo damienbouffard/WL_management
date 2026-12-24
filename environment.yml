@@ -20,3 +20,6 @@ dependencies:
   - pytest
   - pytorch   # only for the LSTM and hybrid experiments (lstm_benchmark.py, lstm_v2.py, hybrid_aare.py)
   - reportlab   # only for src/report_pdf.py
+  - eccodes   # GRIB reading, src/archive_icon.py
+  - pyarrow   # reads the feather files of the EnviDat hydropower data
+  - openpyxl   # reservoir name table (xlsx)

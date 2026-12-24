@@ -66,9 +66,14 @@ def descriptors():
 D, POLY = descriptors()
 
 
-def connected():
-    """Stations whose catchment lies inside, or contains, the catchment of the Aare at Thun."""
-    thun = POLY.geometry.loc["2030"].buffer(0)
+HELD = {}   # name -> set of stations left out of training (spatial blocks of the national test, hybrid_basins.py)
+
+
+def connected(target="2030"):
+    """Stations whose catchment lies inside, or contains, the catchment of the target gauge (default: the Aare at Thun)."""
+    if target in HELD:
+        return set(HELD[target])
+    thun = POLY.geometry.loc[target].buffer(0)
     out = []
     for st, g in POLY.geometry.items():
         g = g.buffer(0)
@@ -131,12 +136,17 @@ PARAMS = [("pcorr", 0.85, 1.35, 0), ("t_snow", -0.5, 2.5, 0), ("t_melt", -1.5, 1
           ("k1", 0.02, 0.4, 1), ("perc", 0.1, 6.0, 1), ("k2", 0.001, 0.1, 1), ("res_f", 0.0, 0.8, 0), ("res_k", 0.003, 0.05, 1), ("pgrad", 0.0, 0.06, 0)]   # pgrad: precipitation increase per 100 m, catchment mean preserved
 
 
-def simulate(p, tb, pet, sins, summer, frac, ice, cap, dzb, th):
+def simulate(p, tb, pet, sins, summer, frac, ice, cap, dzb, th, dyn=None, hp=None):
     """p, pet: days x units; tb: days x units x 9; th: units x parameters (order of PARAMS).
     Returns discharge (mm/d), catchment snow water equivalent (mm) and glacier surface mass balance (mm/d), all days x units."""
-    pc, ts, tm, ds, da, di, fc, beta, lp, k0, uzl, k1, perc, k2, rf, rk, pg = th.unbind(1)
+    pc, ts, tm, ds, da, di, fc, beta, lp, k0, uzl, k1, perc, k2, rf, rk, pg = th[:, :17].unbind(1)
+    if hp is not None:   # release rule with plant data: turbine capacity of the storage plants (mm/d) and a weekend reduction of the release
+        qs, weekend, we = hp[0], hp[1], th[:, 17]
     n = frac.shape[0]
     swe = torch.zeros(n, 9); sm = 0.5 * fc; s1 = torch.zeros(n); s2 = torch.zeros(n) + 50.0; res = torch.zeros(n)
+    gtot_ref = ice.sum(1)
+    if dyn is not None:   # dynamic glacier extent: ice area follows the ice volume (V-A scaling, exponent 1/1.375), updated every 1 October
+        vol, h0w = dyn[2].clone(), dyn[1]; ice_ref = ice; ice = torch.minimum(ice_ref * dyn[0].unsqueeze(1), frac)
     gtot = ice.sum(1); land = frac - ice
     gain = torch.clamp(1.0 + pg.unsqueeze(1) * dzb, min=0.2)
     gain = gain / (frac * gain).sum(1, keepdim=True)   # redistribution of precipitation with elevation: catchment mean unchanged
@@ -145,6 +155,8 @@ def simulate(p, tb, pet, sins, summer, frac, ice, cap, dzb, th):
         t = tb[i]
         if i > 0 and bool(summer[i - 1] > summer[i]):   # 1 October: snow that survived the summer becomes firn (glacier storage)
             swe = torch.zeros(n, 9)
+            if dyn is not None:
+                af = torch.clamp((vol / h0w) ** (1 / 1.375), 0.05, 1.6); ice = torch.minimum(ice_ref * af.unsqueeze(1), frac); gtot = ice.sum(1); land = frac - ice
         pr = (p[i] * pc).unsqueeze(1) * gain
         snow = pr * torch.clamp((ts.unsqueeze(1) + 1.0 - t) / 2.0, 0.0, 1.0)
         ddf = (ds * (1.0 + da * sins[i])).unsqueeze(1)
@@ -175,16 +187,24 @@ def simulate(p, tb, pet, sins, summer, frac, ice, cap, dzb, th):
         # hydropower reservoir: stores part of the summer runoff, releases it in winter
         store = torch.minimum(out * rf * summer[i], cap - res)
         rel = rk * res * (1.0 - summer[i])
+        if hp is not None:
+            rel = torch.minimum(rel * (1.0 - we * weekend[i]), qs)
         res = res + store - rel
         q.append(out - store + rel)
         sw.append((frac * swe).sum(1))
         mb.append((ice * (snow - melt - icem)).sum(1) / torch.clamp(gtot, min=1e-6))
+        if dyn is not None:
+            vol = vol + (ice * (snow - melt - icem)).sum(1) / torch.clamp(gtot_ref, min=1e-6)
     return torch.stack(q), torch.stack(sw), torch.stack(mb)
 
 
+PARAMS_HR = PARAMS + [("res_we", 0.0, 1.0, 0)]   # weekend reduction of the release of the hydropower reservoir
+
+
 class ParamNet(nn.Module):
-    def __init__(self, n_in):
+    def __init__(self, n_in, params=PARAMS):
         super().__init__()
+        PARAMS = params  # noqa: N806
         self.net = nn.Sequential(nn.Linear(n_in, 48), nn.Tanh(), nn.Dropout(0.2), nn.Linear(48, 48), nn.Tanh(), nn.Linear(48, len(PARAMS)))
         with torch.no_grad():
             self.net[-1].weight *= 0.1; self.net[-1].bias.zero_()
@@ -199,8 +219,8 @@ class ParamNet(nn.Module):
         return torch.where(self.lg, log, lin)
 
 
-def training_stations():
-    c = connected()
+def training_stations(target="2030"):
+    c = connected(target)
     return [s for s in sorted(X[X.Q.notna()].station.unique()) if s not in c]
 
 
@@ -235,23 +255,76 @@ def glamos_annual():
     g = d.groupby("year").ba.agg(["mean", "size"]); return g[g["size"] >= 10]["mean"]
 
 
+REF_YEAR = 2013   # the Swiss glacier inventory SGI2016 describes the glacier extent around 2013
+
+
+def glacier_dyn(st, dts=None):
+    """Mean ice thickness (mm w.e., the same for every glacierised catchment) and the cumulative national mean mass balance
+    (mm w.e.) at each date relative to the end of REF_YEAR (negative after it: ice lost). Used to start the ice volume at any date."""
+    dts = dates if dts is None else dts
+    b = glamos_annual(); b = b.reindex(range(1990, 2027)).interpolate(limit_direction="both").ffill() if len(b) else b
+    hy = (dts.year + (dts.month >= 10)).to_numpy()
+    cum = np.array([b.loc[REF_YEAR + 1:y - 1].sum() if y > REF_YEAR else -b.loc[y:REF_YEAR].sum() for y in hy]) * 1000.0
+    a0 = (D.loc[st, "gs"] * D.loc[st, "area_km2"]).to_numpy(float)
+    h0w = np.where(a0 > 0.05, 60000.0, 1e9)   # Swiss glaciers hold about 59 km3 of ice on 890 km2 (about 66 m ice, 60 m w.e.); the V-A scaling of one giant glacier would overstate it
+    return torch.from_numpy(h0w.astype(np.float32)), torch.from_numpy(cum.astype(np.float32))
+
+
+def glacier_state(h0w, cum, start, idx=None):
+    """(area factor, h0w, ice volume in mm w.e. over the reference glacier area) at day index `start`."""
+    h = h0w if idx is None else h0w[idx]
+    vr = torch.clamp(1.0 + cum[start] / h, 0.05, 1.6)
+    return vr ** (1 / 1.375), h, vr * h
+
+
 def training_days():
     return ((dates.year >= 2000) & (dates.year <= TRAIN_END) & ~dates.year.isin(WARM_DRY))
 
 
-def train(seed):
+def geodetic_offsets(st):
+    """Regional correction of the glacier target: observed geodetic balance of the glaciers inside each catchment (GLAMOS volume change, SGI2016 outlines,
+    intervals of at least 5 years from 1998) minus the mean national reference balance over the same years; m w.e. per year, 0 where there is no observation.
+    Used for training stations only: the catchments left out of training never contribute."""
+    import geopandas as gpd
+    gl = gpd.read_file(ROOT / "data/Level0/glamos/sgi2016/SGI_2016_glaciers.shp").to_crs(POLY.crs)
+    key = next(k for k in gl.columns if k.lower().replace("_", "-") == "sgi-id"); pts = gl.geometry.representative_point(); v = []
+    for l in open(ROOT / "data/Level0/glamos/volumechange.csv", encoding="latin-1").read().splitlines():
+        if l[:1] in "AB" and "," in l:
+            k = l.split(",")
+            try:
+                v.append(dict(id=k[0], y0=int(k[3][:4]), y1=int(k[4][:4]), area=float(k[5]), b=float(k[11])))
+            except (ValueError, IndexError):
+                continue
+    v = pd.DataFrame(v); v = v[(v.y0 >= 1998) & (v.y1 - v.y0 >= 5)]; v["span"] = v.y1 - v.y0; v = v.sort_values("span").groupby("id").tail(1)
+    ref = glamos_annual(); ref = ref.reindex(range(1990, 2027)).interpolate(limit_direction="both"); off = np.zeros(len(st), np.float32)
+    for j, s_ in enumerate(st):
+        ids = set(gl[key][pts.within(POLY.geometry.loc[s_].buffer(0))]); d = v[v.id.isin(ids)]
+        if d.empty:
+            continue
+        obs = float(np.average(d.b, weights=d.area)); mref = float(np.average([ref.loc[r.y0 + 1:r.y1].mean() for r in d.itertuples()], weights=d.area)); off[j] = obs - mref
+    return off
+
+
+def train(seed, target="2030", tag="", low_weight=0.0, dyn=False, glacier_weight=None, hr=False, geodetic=False):
+    """tag and target select another test basin (hybrid_basins.py); the defaults reproduce the Aare test."""
     torch.set_num_threads(1); torch.manual_seed(seed); rng = np.random.default_rng(seed)
-    st = training_stations()
-    A = attributes(st, st); frac, ice = map(torch.from_numpy, band_fractions(st))
+    st = training_stations(target); ntr = len(st); ref = list(st)
+    if geodetic:   # glacier-only stations: catchments connected to the target also take part in the glacier term (geodetic balances, no discharge)
+        st = st + [s_ for s_ in sorted(connected(target)) if s_ in D.index and s_ in rain.columns and s_ not in st and s_ in set(X[X.Q.notna()].station)]
+    A = attributes(st, ref); frac, ice = map(torch.from_numpy, band_fractions(st))
     cap = torch.from_numpy(D.loc[st, "hpn_res"].to_numpy(np.float32)); dzb = band_offsets(st)
     P, TB, PET = forcing(st); sins, summer = season()
     gst = np.where((D.loc[st, "gs"] * D.loc[st, "area_km2"]).to_numpy() >= 3.0)[0]   # catchments with at least 3 km2 of ice
+    gw = GLACIER_WEIGHT if glacier_weight is None else glacier_weight
+    h0w, cum = glacier_dyn(st) if dyn else (None, None)
+    goff = torch.from_numpy(geodetic_offsets(st)) if geodetic else torch.zeros(len(st))
     gtarget = glamos_annual(); gyears = [y for y in gtarget.index if 2001 <= y <= TRAIN_END and y not in WARM_DRY]
     ends = {y: int(np.where(dates == pd.Timestamp(f"{y}-09-30"))[0][0]) + 1 for y in gyears}
-    y = np.sqrt(observed(st)); y[~training_days()] = np.nan
-    sd = np.nanstd(y, 0) + 0.1; Y = torch.from_numpy(y); SD = torch.from_numpy(sd.astype(np.float32))
+    y = np.sqrt(observed(st)); y[~training_days()] = np.nan; y[:, ntr:] = np.nan   # no discharge of the glacier-only stations
+    sd = np.nan_to_num(np.nanstd(y, 0), nan=1.0) + 0.1; Y = torch.from_numpy(y); SD = torch.from_numpy(sd.astype(np.float32))
     last = int((dates.year <= TRAIN_END).sum())
-    net = ParamNet(len(STATIC))
+    net = ParamNet(len(STATIC), PARAMS_HR if hr else PARAMS)
+    hp_all = (torch.from_numpy(D.loc[st, "hpn_qs"].to_numpy(np.float32)), torch.from_numpy((dates.dayofweek >= 5).astype(np.float32))) if hr else None
     opt = torch.optim.AdamW(net.parameters(), lr=1e-2, weight_decay=0.02)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=1.5e-2, total_steps=ITER)
     tot = 0.0
@@ -261,21 +334,24 @@ def train(seed):
             year = int(rng.choice(gyears)); end = ends[year]
             b = torch.from_numpy(rng.choice(gst, min(BATCH, len(gst)), replace=False))
         else:
-            b = torch.from_numpy(rng.choice(len(st), BATCH, replace=False)); end = int(rng.integers(SEQ, last))
+            b = torch.from_numpy(rng.choice(ntr, BATCH, replace=False)); end = int(rng.integers(SEQ, last))
         s = slice(end - SEQ, end)
         obs = Y[s][WARMUP:, b]; ok = ~torch.isnan(obs)
-        q, _, mb = simulate(P[s][:, b], TB[s][:, b], PET[s][:, b], sins[s], summer[s], frac[b], ice[b], cap[b], dzb[b], net(A[b]))
+        q, _, mb = simulate(P[s][:, b], TB[s][:, b], PET[s][:, b], sins[s], summer[s], frac[b], ice[b], cap[b], dzb[b], net(A[b]), dyn=glacier_state(h0w, cum, end - SEQ, b) if dyn else None, hp=(hp_all[0][b], hp_all[1][s]) if hr else None)
         err = ((torch.sqrt(q[WARMUP:] + 1e-4) - torch.nan_to_num(obs)) / SD[b]) ** 2
-        loss = err[ok].mean()
+        loss = err[ok].mean() if ok.any() else torch.zeros(())
+        if low_weight:   # log-discharge term: weights low flows, which the square-root loss under-weights
+            lq = torch.log(q[WARMUP:] + 0.2) - torch.log(torch.nan_to_num(obs) ** 2 + 0.2)
+            loss = loss + (low_weight * (lq[ok] ** 2).mean() if ok.any() else 0.0)
         if glac:
-            loss = loss + GLACIER_WEIGHT * (((mb[-365:].sum(0) / 1000.0 - float(gtarget[year])) / GLACIER_SD) ** 2).mean()
-        if not ok.any():   # window entirely in excluded years
+            loss = loss + gw * (((mb[-365:].sum(0) / 1000.0 - (float(gtarget[year]) + goff[b])) / GLACIER_SD) ** 2).mean()
+        if not ok.any() and not glac:   # window entirely in excluded years
             continue
         opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0); opt.step(); sched.step()
         tot += loss.item()
         if (it + 1) % 100 == 0:
             print(f"seed {seed} iteration {it + 1}/{ITER} loss {tot / 100:.3f}", flush=True); tot = 0.0
-    torch.save(net.state_dict(), OUT / f"net_s{seed}.pt")
+    torch.save(net.state_dict(), OUT / f"net{tag}_s{seed}.pt")
 
 
 if __name__ == "__main__":
@@ -284,5 +360,6 @@ if __name__ == "__main__":
         train(int(sys.argv[2]))
     else:
         sys.modules["hybrid_aare"] = sys.modules[__name__]   # the evaluation imports this module by name
-        from hybrid_aare_eval import evaluate
-        evaluate()
+        import hybrid_aare_eval
+        hybrid_aare_eval.TAG = sys.argv[2] if len(sys.argv) > 2 else ""   # e.g. _gd_hr_lq
+        hybrid_aare_eval.evaluate()

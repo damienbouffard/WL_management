@@ -1,9 +1,10 @@
-"""Builds documents/2026-12-21_report_wl_management.pdf (English, reportlab).
+"""Builds documents/2026-12-24_report_wl_management.pdf (English, reportlab).
 
 All numbers come from files of the project (data/Level2/..., documents/*.md, LOG.md); the four event sections read
 data/Level2/report/mitigation_events.json and the validation table reads data/Level2/report/validation_by_system.csv.
 Figures: src/report_figures.py and the older scripts of src/. Run from the project root: python src/report_pdf.py
 """
+import pandas as pd
 import csv
 import json
 from pathlib import Path
@@ -18,7 +19,7 @@ from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, Simpl
                                 TableStyle)
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "documents/2026-12-21_report_wl_management.pdf"
+OUT = ROOT / "documents/2026-12-24_report_wl_management.pdf"
 INK, BLUE, RED, GREY = colors.HexColor("#1d2433"), colors.HexColor("#1b6ca8"), colors.HexColor("#c0392b"), colors.HexColor("#6b7280")
 W = A4[0] - 4.4 * cm
 
@@ -35,8 +36,8 @@ BUL = ParagraphStyle("BUL", parent=B, leftIndent=12, bulletIndent=2, spaceAfter=
 NOTE = ParagraphStyle("NOTE", parent=B, fontSize=9.2, backColor=colors.HexColor("#fff4e5"), borderColor=colors.HexColor("#d1700f"), borderWidth=0.8, borderPadding=7, leading=12.6, alignment=0, spaceBefore=6, spaceAfter=12)
 
 story = []
-ORDER = ["report_chain", "national_hydrology_maps", "regional_v3_cv", "report_river_calval", "report_river_scores", "river_temperature_cv", "lake_balance_skill",
-         "lake_policy_model", "hybrid_aare_thun", "report_events_flood", "report_events_drought", "no_lakes_discharge", "no_lakes_extremes", "no_lakes_temperature_map",
+ORDER = ["framework_models", "framework_forecast", "report_chain", "national_hydrology_maps", "regional_v3_cv", "report_river_calval", "report_river_scores", "river_temperature_cv", "lake_balance_skill",
+         "lake_policy_model", "hybrid_aare_thun", "max_rain_by_month", "hybrid_national_scenarios", "hybrid_synthesis", "lake_learning_noq", "national_forecast_2026122400", "extremes_correction", "flood_alert_tradeoff", "report_events_flood", "report_events_drought", "no_lakes_discharge", "no_lakes_extremes", "no_lakes_temperature_map",
          "hybrid_no_lakes", "report_dash_map", "report_dash_calibration", "report_dash_temperature"]
 _seen = []
 
@@ -77,7 +78,7 @@ def table(rows, widths, head=True, fs=None):
 
 def footer(c, d):
     c.saveState(); c.setFont("Helvetica", 7.5); c.setFillColor(GREY)
-    c.drawString(2.2 * cm, 1.2 * cm, "WL_management report, 21 December 2026. Entirely AI generated, not reviewed by a person.")
+    c.drawString(2.2 * cm, 1.2 * cm, "WL_management report, 24 December 2026. Entirely AI generated, not reviewed by a person.")
     c.drawRightString(A4[0] - 2.2 * cm, 1.2 * cm, f"{d.page}"); c.restoreState()
 
 
@@ -96,7 +97,7 @@ P("<b>This report is entirely AI generated.</b> The text, the calculations, the 
   "the full text of most references was not read, and references that could not be checked are marked as unverified. "
   "Mitigation proposals are replays of past events with perfect knowledge of the future. They are not operating instructions.", NOTE)
 story.append(Spacer(1, 4 * cm))
-P("Project: WL_management (Eawag)<br/>Date: 21 December 2026<br/>Data to 30 November 2026 (discharge, level, temperature); weather grids to the same date", SM)
+P("Project: WL_management (Eawag)<br/>Date: 24 December 2026<br/>Observations and final weather grids to 30 November 2026; discharge and level updated daily (last update 24 December 2026); preliminary grids and ICON-CH2-EPS forecasts from 22 to 29 December", SM)
 story.append(PageBreak())
 
 # ------------------------------------------------------------------ summary
@@ -115,7 +116,8 @@ bullets([
 ])
 P("What the tool cannot do yet", H2)
 bullets([
-    "It is a hindcast tool. Forecasts need an archive of ICON weather forecasts, which does not exist yet.",
+    "The forecast chain runs daily but has not been scored: the archive holds two ICON runs (23 and 24 December 2026), so skill by lead time cannot be stated; the one-day check shows no gain over persistence at low flow.",
+    "Level 4 floods are not detected reliably (1 of 16 events in the 2024-2026 test; 41 % of events in 1999-2023 at the model threshold); the peak correction improves the size of peaks, not the warnings.",
     "Regulation rules are taken from the BAFU fact sheets and from the record; the full cantonal rules are not included.",
     "Thirty-three strongly regulated or diverted stations are outside the validated domain. For 27 of them the national model gives the mean flow within 20 % in only 26 % of cases.",
     "Discharge uncertainty is not usefully predicted (rank correlation 0.39 for discharge, 0.15 for temperature).",
@@ -228,7 +230,17 @@ P("A tree model and a hybrid model fail differently. The tree model is accurate 
 story.append(PageBreak())
 
 # ------------------------------------------------------------------ 4 chain
-P("4. The modeling chain", H1)
+P("4. The modeling framework and chain", H1)
+P("The framework has one national model and several layers around it, each added to remove one identified weakness. Model A gives the natural flow of every reach from weather and catchment descriptors. "
+  "Model B corrects it where a record exists. Model D solves the lakes. Model C gives water temperature. Model H learns the operation of regulated stations on top of A. "
+  "The hybrid model G, which has physics (snow, glaciers, soil, groundwater, reservoir) with parameters learned by a network, is used as a cross-check and for scenarios, not as the production predictor, "
+  f"because it is less accurate on discharge in every basin tested (section 5.8). {R('framework_models')} shows the layers and what each is used for.")
+fig("framework_models.png", "The modeling framework. Inputs (blue), models in production (green), models used as a scenario tool or add-on (yellow) and products (red).", maxh=14 * cm)
+P(f"The operational chain ({R('framework_forecast')}) runs once a day after the 00 UTC ICON run. It archives the 21 members, updates the observations and the preliminary weather grids, runs model A for every member, "
+  "calibrates with the station record and the last measurement, routes the members through the lakes, and then applies the peak correction and the alert rules (section 5.10). "
+  "The same model A runs for all 9,129 catchments for the map; there is no calibration at ungauged reaches.")
+fig("framework_forecast.png", "The daily operational chain and its outputs.", maxh=9.5 * cm)
+P("The modeling chain", H2)
 fig("report_chain.png", "The modeling chain. Data (blue) are prepared (green) and enter the models A to E; the products (red) are the dashboard, the storage needed and the mitigation proposals. Dashed boxes: tested but not adopted (F, G), or not yet built (ICON forecasts).")
 P("Reading the chain from left to right: gridded weather and catchment descriptors give the natural discharge of every reach (A). Where a gauge exists, the station record corrects A (B). "
   "The lakes receive the discharge of their tributaries and are solved by water balance (D), with evaporation from the Simstrat surface temperature. The replay and optimizer (E) change the outflow of a lake and propagate it downstream. "
@@ -241,7 +253,7 @@ table([["Product", "Models", "Status"],
        ["Lake level, inflow, outflow, balance", "D", "in the dashboard"],
        ["Ten largest floods and droughts of a site, with mitigation", "D, E", "in the dashboard"],
        ["Storage needed per lake and per year (flood and drought)", "D, A", "figures and tables"],
-       ["Forecast with ICON", "A, D with forecast weather", "not yet built (no archive of forecasts)"],
+       ["5-day forecast with ICON-CH2-EPS (140 stations, 11 lakes, 9,129 catchments)", "A, B, D with forecast weather; peak correction and alerts", "daily job and dashboard card; not yet scored by lead time"],
        ["Scenarios (no lakes, other regulation)", "G (planned), A and C (indicative)", "tested on one basin"]], [8 * cm, 4.5 * cm, 4.5 * cm])
 fig("national_hydrology_maps.png", "Natural daily discharge of 9,129 Swiss catchments of at least 5 km2 from model A (v5), 1999-2025: mean, flood, low flow and seasonality maps.", maxh=11 * cm)
 story.append(PageBreak())
@@ -291,6 +303,77 @@ P(f"{R('hybrid_aare_thun')} shows hydrographs, snow, glacier and lake checks. Ch
   "(volume +1 to +11 % for the hybrid, -2 to -8 % for the tree model; runoff 4 to 9 days earlier). "
   "<b>Reading:</b> the hybrid is not better on discharge, better on process checks; the production model is unchanged. The glacier term is a declared calibration against an independent dataset, so the glacier result is not a blind validation.", B)
 fig("hybrid_aare_thun.png", "Hybrid model on the Aare to Thun: hydrographs, snow and glacier checks, lake rules and response to a changed climate.", maxh=11 * cm)
+P("Further tests of the hybrid model (2026-12-23)", H3)
+table([["NSE 2024-26 (all variants combined: dynamic glacier, release rule, log loss)", "Result"],
+       ["Rhone: Brig / Sion / Branson / Porte du Scex / Lake Geneva", "0.89 / 0.62 / 0.68 / 0.51 / 0.24"],
+       ["Rhone, other stations: median NSE, log NSE, low-flow bias", "0.75, 0.80, 37 % to 30 %"],
+       ["Reuss: Seedorf / Lake Lucerne", "0.79 / 0.86"],
+       ["Reuss, other stations: median NSE, log NSE, low-flow bias", "0.74, 0.78, 43 % to 33 %"],
+       ["Aare: Thun / Brienzwiler / Goldswil / Thun through the lakes", "0.82 / 0.28 / 0.69 / 0.79"],
+       ["Aare, other stations: median NSE, log NSE, low-flow bias", "0.73, 0.79, 42 % to 37 %"]], [11 * cm, 5.4 * cm])
+P("Three changes were tested on the Aare, the Reuss and the Rhone. A dynamic glacier extent (ice area follows volume, started in 1999 from the cumulative national mass balance, updated each 1 October) "
+  "and a release rule for storage plants (release capped by the turbine capacity from the plant data, weekend reduction learned, 0.57 to 0.89) were kept; a lower weight on the glacier term was dropped. A loss on the logarithm of discharge reduces the low-flow bias. "
+  "The gains do not add in NSE but they add in log NSE and low flows, and the response to +2 K becomes more realistic (volume at Porte du Scex +7.6 % to +4.1 %). "
+  "<b>Reading:</b> the hybrid model remains a scenario tool, not the production model; the Reuss and the Rhone confirm the Aare result in a second and third region, and the weak points are the same (low flows, heavily regulated stations such as Brienzwiler and Lake Geneva).", B)
+P("5.6 Station-by-station quality", H2)
+table([["Median over stations, test 2024-26", "Regional", "Calibrated", "Climatology", "Persistence"],
+       ["Discharge KGE (140 stations)", "0.64", "0.82", "0.12", "0.86"], ["Discharge NSE", "0.70", "0.82", "0.07", "0.72"],
+       ["Water temperature RMSE, deg C (69 stations)", "1.14", "0.77", "1.79", "0.62"]], [7 * cm, 2.4 * cm, 2.4 * cm, 2.4 * cm, 2.4 * cm])
+P("One sheet per station (140 discharge, 69 temperature) is in documents/station_sheets_Q.pdf and station_sheets_WT.pdf, and the same scores are in the dashboard. The test period 2024-2026 is the same for all models. "
+  "Persistence (the measurement of the day before) beats both models at a one-day lead time and is not available beyond it. Flood peaks are underestimated (median -19 to -28 %): detection (POD) is 0.64 at danger level 2, 0.53 at level 3 and 0.38 at level 4 for the calibrated model, with false-alarm ratios of 0.36, 0.51 and 0.70. "
+  "Scores by forecast lead time need weeks of archived ICON runs.", B)
+P("5.7 Maximum admissible rain", H2)
+P("The regional model was driven with the observed weather of nine years (2001 to 2025, one start on the 15th of each month) plus an added rain of 0 to 350 mm spread over 1 to 5 days, and the peak was compared with the model-scale thresholds of danger levels 2 to 4 (FOEN thresholds scaled by the ratio of the model median annual maximum to the FOEN HQ2). "
+  "For level 3 the median station tolerates 125 mm in 2 days in January, 74 mm in May and 49 mm in June (10th percentile of the starting situations); 122 of 136 stations have an admissible value below the largest 2-day rain observed in 2000 to 2025. "
+  "<b>Limits:</b> the June minimum is driven by wet starting conditions in a few sampled years; for large lake-fed rivers some starting situations already exceed the threshold; the tree model saturates at extremes, so level 4 is least reliable. Files: data/Level2/max_rain/.", B)
+fig("max_rain_by_month.png", "Admissible 2-day rain (10th percentile of starting situations) by month for danger levels 2, 3 and 4: median and 10 to 90 % range of stations.", maxh=5.5 * cm)
+P("5.8 The hybrid model on six systems", H2)
+syn = pd.read_csv(ROOT / "data/Level2/hybrid/synthesis_gd_hr_lq_go.csv").set_index("system"); old = pd.read_csv(ROOT / "data/Level2/hybrid/synthesis_gd_hr_lq.csv").set_index("system")
+rws = [["System", "Gauges left out", "NSE hybrid", "NSE LightGBM", "Other stations: hybrid", "Glacier bias before (m w.e. per year)", "after"]]
+for n_, r_ in syn.iterrows():
+    rws.append([n_, int(r_.gauges), f"{r_.hybrid_nse:.2f}", f"{r_.lightgbm_nse:.2f}", f"{r_.others_hybrid_nse:.2f}", "" if pd.isna(old.loc[n_].glacier_bias_m_we_yr) else f"{old.loc[n_].glacier_bias_m_we_yr:+.2f}", "" if pd.isna(r_.glacier_bias_m_we_yr) else f"{r_.glacier_bias_m_we_yr:+.2f}"])
+table(rws, [3.2 * cm, 2 * cm, 2 * cm, 2.4 * cm, 2.6 * cm, 3 * cm, 1.4 * cm])
+P("The hybrid model was trained and tested on six systems, always with the gauges of the test basin left out (2024-2026). Its median NSE at the other stations is 0.72 to 0.75 against 0.84 for the tree model; "
+  "at the target gauges it is better in the Rhone and the Alpine Rhine, equal in the Aare and the Reuss, and worse in the Limmat and the Ticino. Where hydropower is large (the Ticino and Maggia, 98 to 108 % of the natural flow; "
+  "the Alpine Rhine, 523 %), the release rule is not enough and low flows are overestimated by 20 to 300 %. "
+  "The glacier mass balance was too negative by 0.6 to 0.7 m w.e. per year in the Reuss, the Limmat and the Alpine Rhine because the extent tuned on the Aare overshoots melt elsewhere. "
+  "The glacier term of the loss now uses the national mean balance of the GLAMOS reference glaciers plus a correction per catchment (observed geodetic balance of its glaciers minus the national mean over the same years, for 47 to 48 training catchments), "
+  "and catchments with glacier data but no discharge enter the glacier term only. The mean absolute bias fell from 0.44 to 0.16 m w.e. per year while discharge scores changed little (Limmat gauge 0.63 to 0.52, Rhone 0.56 to 0.67). "
+  "The glacier test is partly independent only: the gauged catchments are left out of training, but their glaciers neighbor trained ones.")
+P("<b>Blend with the tree model.</b> For each gauge left out, a weight of the hybrid (0 to 1) was chosen on 1999-2023 and the blend scored on 2024-2026. A common weight of 0.25 (median of the gauge weights) gives a median NSE of 0.733 and a log NSE of 0.738 over 34 gauges, against 0.723 and 0.727 for the tree model alone and 0.65 and 0.63 for the hybrid alone; with a weight chosen per gauge, 0.741 and 0.747. "
+  "The gain is about 0.01 in NSE, equal to the noise, and larger for gauges with hydropower above 50 % of the natural flow (0.75 against 0.74). The blend is therefore not adopted for production; the hybrid stays a scenario tool.")
+P("<b>Joint national test.</b> The 140 stations were split into four spatial blocks; for each block a network trained on the other three was scored on 2024-2026 (three seeds), so every station is scored once while left out. The median NSE is 0.61 for the hybrid against 0.68 for the tree model (log NSE 0.68 against 0.74); the hybrid is better at 28 % of the stations, and closest where hydropower is above 50 % of the natural flow (0.71 against 0.75) and in the largest block (0.66 against 0.76). "
+  "The glacier balance has a mean bias of +0.12 m w.e. per year at 45 gauged glacier catchments, snow correlates 0.96 with CAMELS-CH, and the response is physical: +10 % rain gives +13.6 % volume and never less water on any day, +2 K gives -4.1 % volume (tree model -8.0 %). The hybrid is therefore kept as the scenario model.")
+P("<b>National scenario maps.</b> Networks trained on all 140 stations (3 seeds) were applied to the 9,129 catchments with the national weather arrays (1999-2026; 4.5 min per three runs). The reference run reproduces the mean flow of the tree model within 16 % for 80 % of the catchments (median ratio 0.97). A warming of +2 K lowers the median mean flow by 5 %, raises winter flow (DJF) by 15 % where snow is replaced by rain (Alps and Jura) and lowers summer flow (JJA) by 13 %; low flow (Q95) rises in the Alps and falls on the Plateau. +10 % rain raises the mean flow by 8-18 %. These are sensitivities of a mass-conserving model with no feedback from vegetation or regulation, not forecasts of climate change.")
+fig("hybrid_national_scenarios.png", "Hybrid model on all catchments: change of flow for +2 K and +10 % rain, and simulated glacier balance.", maxh=9 * cm)
+fig("hybrid_synthesis.png", "Hybrid model on six systems: NSE at the gauges left out and glacier bias before and after the geodetic term.", maxh=6 * cm)
+P("5.9 The daily forecast: first checks", H2)
+P("Run 2026-12-24 00 UTC: all steps worked (BAFU update, preliminary grids, archive, station forecast with 21 members, 11 lakes, 9,129 catchments). No station has a member above its level 2 threshold in the next five days. "
+  "The nowcast over December (observed preliminary weather against BAFU) has a median bias of +14 % for the raw model and +16.5 % after calibration, and an NSE of 0.53 with the last measurement. "
+  "The first lead-time check compares the forecast of 23 December for 23 December with the observation at 138 stations: the median absolute error is 29.6 % for the raw model, 11.8 % corrected and 10.8 % for persistence. "
+  "The corrected forecast therefore does not beat persistence at one day at low flow, as expected. The lake routing was tested with perfect inflow (2024-2026): at lead times of 1 to 5 days it beats persistence for nine of the twelve lakes by 20 to 60 % (for example Lucerne 0.013 / 0.028 / 0.040 m against 0.024 / 0.058 / 0.080 m). "
+  "Lake Zurich and Lake Thun, whose outflows follow operating rules that the fitted rule does not capture, were worse than persistence; the routed level change is now shrunk towards persistence by a factor fitted on 2020-2023 (0.33 and 0.09), which brings them to the level of persistence (no gain). "
+  "Lake Biel is added: it receives the outflow of Lake Neuchatel (routed member by member), the Aare at Hagneck and the Suze, and shares the Port weir with Neuchatel and Murten; its routing equals persistence at one day and is 6 to 12 % worse at three to five days (shrinkage 0.28), so its forecast is shown but should be read as persistence. "
+  "<b>Learned level change.</b> A second approach needs no operating rules: for each lake a LightGBM predicts the level change k = 1 to 5 days ahead from the last level and its changes (1, 3, 7 days), the inflow of the last days and of the forecast days, season, weekday and lead (src/lake_operation_learning.py). It was tested with rolling origins, each test year predicted from earlier years only, with perfect inflow. In 2024-2026 it beats persistence for all twelve lakes at 3 to 5 days (for example Lake Zurich 0.032 / 0.042 m at 3 / 5 days against 0.041 / 0.055 m; Lake Thun 0.037 / 0.048 against 0.046 / 0.057; Lake Maggiore 0.061 / 0.088 against 0.140 / 0.190) and the fitted rule at all lakes except at one day for Lucerne and Geneva; the picture is the same in 2015-2023. The forecast now uses the learned level change; the level of the fitted rule is kept in the column level_rule_m. The inflow forecast adds error that this test does not include. "
+  "One page per lake with the test results is in documents/lake_sheets.pdf. The national forecast is completed by replacing the natural flow with the station chain at the 140 gauged catchments, and a map compares the largest forecast value with the 99th percentile of the simulation of 1999-2025 (the figure below).")
+fig("lake_learning_noq.png", "Level error of the lake forecast against lead time, 2024-2026, perfect inflow: persistence, holding the last outflow, the fitted rule (with outflow correction and shrinkage), and the learned outflow and level change.", maxh=7 * cm)
+fig("national_forecast_2026122400.png", "National forecast of the 24 December 2026 run: 5-day maximum of the p90 (left) and of the highest member (right) over the 99th percentile of the simulated daily flow 1999-2025, natural flow of 9,129 catchments.", maxh=7 * cm)
+P("<b>Search for a better regional model (v6).</b> The v5 protocol keeps every third day, which drops two thirds of the flood days. Variants with all days above the station's 90th percentile, a weight on the 99th percentile, bigger trees, a quantile objective and six random hyperparameter sets were compared on the development years (spatial blocks, 1999-2023). Bigger trees with all flood days were the best (NSE 0.758 against 0.738; error of the annual maximum -5.0 % against -8.4 %; log NSE unchanged); a weight on extremes reduced the peak error to -2.3 % but lowered log NSE (0.752 against 0.780) and the lower quartile of NSE (0.475 against 0.542); the quantile objective failed (NSE 0.60). On the test years (6 blocks, opened once for the base and for the chosen variant) the gain is small: NSE 0.693 against 0.698, KGE 0.672 against 0.643, volume error 12.5 % against 14.6 %, error of the annual maximum -11.0 % against -16.7 %, share of years within 25 % 0.42 against 0.40. The variant is not adopted: the gains are within the block-to-block noise, and replacing v5 would need the whole chain to be recomputed.")
+P("5.10 Peak correction and flood alerts", H2)
+P("The tree model underestimates the largest flows. A tail ratio r(p) is computed for each station from the development years (1999-2023): the ratio of the observed to the model quantile at probabilities from 0.80 to 0.999 (1 below 0.85, bounded 0.5 to 4). "
+  "The model value is multiplied by r at its own probability. For the annual maximum, the median error falls from -19 % without correction to -9 % with the station ratio and -11 % with a ratio pooled over the other stations (leave-station-out); "
+  "the share of years within 25 % rises from 0.51 to 0.63 (station) and 0.56 (pooled). The test period gives the same picture. The correction removes about half of the bias but not the scatter.")
+fig("extremes_correction.png", "Error of the annual maximum without and with the tail correction: development (leave one year out) and test 2024-2026.", maxh=6 * cm)
+table([["Flood level, test 2024-26 (calibrated model)", "Events", "Hit rate", "False alarms / alerts", "Median peak error, no correction", "With correction"],
+       ["Level 2", 217, "0.57", "0.33", "-21 %", "-10 %"], ["Level 3", 38, "0.32", "0.40", "-28 %", "-17 %"], ["Level 4", 16, "0.06", "0.67", "-32 %", "-19 %"]], [4.6 * cm, 1.6 * cm, 1.8 * cm, 3 * cm, 3.4 * cm, 2.6 * cm])
+P("The warnings do not change with the correction, because the alert thresholds are already scaled to the model's own median annual maximum (FOEN threshold times the ratio of model to observed maxima), which removes the same bias. "
+  "The correction is therefore used to report the expected size of a peak (columns qp_* of the forecast file and the dashboard), and not to trigger warnings. "
+  f"The alert level is a choice between hits and false alarms ({R('flood_alert_tradeoff')}). On the development years the F1 score is highest at the model threshold (k = 1.0) for levels 2 and 3 and flat for level 4. "
+  "The forecast gives two levels: a <b>warning</b> when the control run reaches the model threshold, and a <b>watch</b> when any of the 21 members reaches 0.8 times the threshold. On the test years the lower threshold gives hit rates of 0.85, 0.71 and 0.31 "
+  "at levels 2, 3 and 4 with 62 %, 68 % and 82 % of alerts false. Level 4 stays poor: only 16 events occurred in the test period, the tree model saturates beyond the range of its training data, and the hit rate over the development years is 0.41 at best. "
+  "A classifier was also tested (LightGBM on rain of 1 to 14 days, model discharge, trend and season, trained on other stations): at the best development threshold it detects as many events as the threshold on the model (level 2, test: hit rate 0.64 against 0.66) but with 56 % false alarms against 36 %, and is worse at levels 3 and 4 (F1 0.16 and 0.09 against 0.41 and 0.10); it is not used. "
+  "The member-based watch has no hindcast (no archive of past ensembles); its scores are those of the control run and will be replaced by scores of the archived runs when enough have accumulated.")
+fig("flood_alert_tradeoff.png", "Hit rate and share of false alarms against the threshold factor k (calibrated model, development and test).", maxh=5.5 * cm)
 story.append(PageBreak())
 
 # ------------------------------------------------------------------ 6 validation
@@ -455,10 +538,9 @@ story.append(PageBreak())
 # ------------------------------------------------------------------ 10 next steps
 P("10. Next steps", H1)
 table([["Step", "Why", "Effort"],
-       ["Archive ICON forecasts every day and run A and D with forecast weather", "Turns the hindcast into a forecast; makes the 7 to 21 day manoeuvres usable; first foundation of the operational goal", "high: needs a data feed and a daily job"],
+       ["Run the daily job for several weeks and score the forecasts by lead time against persistence", "The forecast runs but is unscored; this decides whether the 7 to 21 day manoeuvres are usable", "low: schedule src/run_daily.py; scoring script to write"],
        ["Regulation rules from cantons and operators (Lucerne, Zurich, Geneva, Neuchatel, Thun)", "Replaces the slope dQ/dh and the fact-sheet limits by the real rules; makes mitigation realistic", "medium: needs documents and contacts"],
-       ["Robust test of the hybrid model on the Reuss to Lucerne and the Rhone to Lake Geneva", "One basin is too little; the glacier term needs a test in an independent glacier region", "medium"],
-       ["Heat budget for water temperature, hybrid", "Needed for scenarios of temperature, such as the case without lakes", "high"],
+              ["Heat budget for water temperature, hybrid", "Needed for scenarios of temperature, such as the case without lakes", "high"],
        ["Test air2stream with parameters regionalized from descriptors, same spatial blocks as model C", "A physically based temperature model for places without data; on hold since the question of use at ungauged sites", "medium"],
        ["Blend of the hybrid and the tree model, fixed on development data", "May combine the accuracy of the tree and the consistency of the hybrid; not yet run", "low"],
        ["Joint discharge and temperature model", "Temperature depends on discharge, which is modeled separately", "medium"],
@@ -467,7 +549,7 @@ table([["Step", "Why", "Effort"],
        ["Pollution propagation prototype (travel times already in model E)", "Same network, other use", "low"],
        ["A review of this report by a hydrologist", "The report is entirely AI generated", "low"]], [6.5 * cm, 7.2 * cm, 3.3 * cm])
 P("Priority", H2)
-P("The first two lines decide whether the tool is operational. Without forecasts, the four events are demonstrations; without the real rules, the proposals are indications. The other steps improve confidence but do not change what the tool is for.")
+P("The first two lines decide whether the tool is operational. Without scored forecasts, the four events are demonstrations; without the real rules, the proposals are indications. The other steps improve confidence but do not change what the tool is for.")
 
 # ------------------------------------------------------------------ 11 references
 P("11. References and files", H1)
