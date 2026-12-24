@@ -127,8 +127,8 @@
 
       <div class="card" id="card-scen">
         <h2>Scénarios hydrologiques sur 9 129 bassins versants</h2>
-        <p class="muted">Modèle hybride (physique avec paramètres appris), réseaux entraînés sur les 140 stations, appliqués à tous les bassins (2000-2025). Réponse du débit à +2 K et à +10 % de précipitations, et bilan simulé des glaciers. Test indépendant par blocs spatiaux : NSE médian 0,61 (modèle d'arbres : 0,68) ; le modèle conserve la masse, jamais moins d'eau avec plus de pluie. Ce sont des sensibilités, pas des prévisions climatiques. La carte du bilan des glaciers est encore grossière.</p>
-        <img src="/_blob/8415e448b35e6168b094a8439a4b87a5" alt="Cartes de la réponse du débit à +2 K et à +10 % de précipitations, et bilan des glaciers" style="width:100%;height:auto;display:block">
+        <p class="muted">Modèle hybride (physique avec paramètres appris), réseaux entraînés sur les 140 stations, appliqués à tous les bassins (2000-2025). Réponse du débit à +2 K et à +10 % de précipitations, et bilan simulé des glaciers. Test indépendant par blocs spatiaux : NSE médian 0,61 (modèle d'arbres : 0,68) ; le modèle conserve la masse, jamais moins d'eau avec plus de pluie. Ce sont des sensibilités, pas des prévisions climatiques. Le bilan des glaciers n'est montré que pour les bassins dominés par les glaciers (au moins 5 % de glace, moins de 500 km²).</p>
+        <img src="/_blob/edec3a4ee8a2b23b130cdd11253c2a6a" alt="Cartes de la réponse du débit à +2 K et à +10 % de précipitations, et bilan des glaciers" style="width:100%;height:auto;display:block">
         <p class="muted">Médiane suisse pour +2 K : débit moyen −5 %, hiver +15 %, été −13 %.</p>
       </div>
 
@@ -484,7 +484,9 @@
     line((lake ? 'Médiane' : 'Contrôle') + u, lake ? r.p50 : r.ctrl, d); line('10 %' + u, r.p10, d); line('90 %' + u, r.p90, d); line('Maximum' + u, r.max, d);
     if (r.pmax) line('Pointe corrigée' + u, r.pmax, d);
     if (r.warn) { const L = (v) => (v ? 'niveau ' + v : '—'); line('Alerte (contrôle)', r.warn.map(L), 0); line('Vigilance (un membre)', r.watch.map(L), 0); }
+    if (r.hz_ctrl) { const L = (v) => 'degré ' + v; line('Danger OFEV (contrôle)', r.hz_ctrl.map(L), 0); line('Danger OFEV (maximum)', r.hz_max.map(L), 0); }
     el.appendChild(tb);
+    if (r.hz_thr) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Degrés de danger OFEV (fiches de régulation 2020) : degré 2 dès ' + NF(r.hz_thr[0], 2) + ' m, degré 3 dès ' + NF(r.hz_thr[1], 2) + ' m, degré 4 dès ' + NF(r.hz_thr[2], 2) + ' m, degré 5 dès ' + NF(r.hz_thr[3], 2) + ' m (lus sur le graphique, ± 0,03 à 0,05 m).'; el.appendChild(p); }
   });
 
   // ---- chart helpers

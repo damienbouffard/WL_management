@@ -37,7 +37,7 @@ NOTE = ParagraphStyle("NOTE", parent=B, fontSize=9.2, backColor=colors.HexColor(
 
 story = []
 ORDER = ["framework_models", "framework_forecast", "report_chain", "national_hydrology_maps", "regional_v3_cv", "report_river_calval", "report_river_scores", "river_temperature_cv", "lake_balance_skill",
-         "lake_policy_model", "hybrid_aare_thun", "max_rain_by_month", "hybrid_national_scenarios", "hybrid_synthesis", "lake_learning_noq", "national_forecast_2026122400", "extremes_correction", "flood_alert_tradeoff", "report_events_flood", "report_events_drought", "no_lakes_discharge", "no_lakes_extremes", "no_lakes_temperature_map",
+         "lake_policy_model", "hybrid_aare_thun", "max_rain_by_month", "hybrid_national_scenarios", "hybrid_synthesis", "lake_learning_noq", "national_forecast_2026122400", "extremes_correction", "flood_alert_tradeoff", "lake_limits_compliance", "report_events_flood", "report_events_drought", "no_lakes_discharge", "no_lakes_extremes", "no_lakes_temperature_map",
          "hybrid_no_lakes", "report_dash_map", "report_dash_calibration", "report_dash_temperature"]
 _seen = []
 
@@ -375,6 +375,40 @@ P("The warnings do not change with the correction, because the alert thresholds 
   "The member-based watch has no hindcast (no archive of past ensembles); its scores are those of the control run and will be replaced by scores of the archived runs when enough have accumulated.")
 fig("flood_alert_tradeoff.png", "Hit rate and share of false alarms against the threshold factor k (calibrated model, development and test).", maxh=5.5 * cm)
 story.append(PageBreak())
+
+P("5.11 Lake regulation: documents read, limits used, and what is missing", H2)
+P("On 24 December 2026 the regulation documents that could be downloaded were read in full (files in data/Level0/regulation/, limits in data/Level1/regulation/lake_limits_2026-12-24.csv, one row per limit with its source file and a status). "
+  "Eleven documents are available: the BAFU fact sheets of June 2020 for Zürichsee, Thunersee, Brienzersee, the three Jura lakes, Lago Maggiore, Lago di Lugano and Vierwaldstättersee, the fact sheet of May 2020 for Zugersee, the 2014 fact sheet of Zürichsee, "
+  "the Geneva regulation on the operation of the Seujet dam (RMORN, 17 September 1997, version of 4 September 2018) and the 1977 regulation of Zürichsee, which is a scanned chart and was read from the image. "
+  "Each fact sheet also contains graphics that the text does not carry; they were read from the images: the <b>BAFU hazard stages 1 to 5 of the lake level</b> (the official flood warning levels of the lakes, read for ten lakes into data/Level1/regulation/lake_hazard_levels_2026-12-24.csv, accuracy 0.03 to 0.05 m), the seasonal regulation band of Lago Maggiore and the outflow capacity of Brienzersee (40 m3/s at 563.00 m, 225 m3/s at 565.00 m). The hazard stages are now in the forecast of the lakes (dashboard). "
+  "A search of the web and of the BAFU pages found no further regulation texts: the BAFU page lists exactly these eight fact sheets, and the servers of the canton of Bern (AWA reports of 2010, 2012, 2014 and the Port brochure), Lucerne (SRL 764), Ticino, the Consorzio del Ticino and Geneva refuse automatic access (HTTP 403), so those documents could not be read. A few figures seen only in search results are listed in the table as reported and are not used. "
+  "<b>The numerical limits in this report come from these documents only.</b> Two figures that came from news items and from a teaching site (a winter band of 405.60 to 405.80 m at Zürichsee and a maximum of 440 m<super>3</super>/s of the Aare at Bern) are marked as reported and not used.")
+table([["Lake", "Document read", "Rule content available", "Missing"],
+       ["Zürichsee", "Regulation 1977 (chart and 4 rules), fact sheets 2014 and 2020", "Regulation lines 30 to 230 m3/s by day and level, drawdown limit, threshold 406.15 m, steps of 5 or 10 m3/s, Limmat at most 600 m3/s", "Chart not digitized: the lines are not yet in the code"],
+       ["Thunersee", "Fact sheet 2020", "Mean, low and flood levels; tunnel of 100 m3/s; outflow fixed for each day and level", "Regulierreglement 1998, exemption of 2006, flood rule of 2009"],
+       ["Brienzersee", "Fact sheet 2020", "Mean winter and summer levels, low and flood limits, gate opens at 26 m3/s", "Regulation of the canton of Bern (AWA 2014)"],
+       ["Bielersee, Neuchâtel, Murten", "Fact sheet 2020 (Jura lakes)", "Low and flood limits, mean levels, Murgenthal condition 850 m3/s, forecast regulation since 2008", "Regulierreglement 1980/82 (daily level-outflow diagram)"],
+       ["Léman", "Geneva regulation 1997 (2018)", "Complete: monthly levels, 50 and 550 m3/s, leap-year lowering, anticipation", "Rules of the Seujet and Verbois operators, Emosson convention"],
+       ["Lago Maggiore", "Fact sheet 2020", "Regulation band (Swiss datum), damage limit, principle of the rule", "Regulation of the Consorzio del Ticino, Swiss-Italian agreement"],
+       ["Lago di Lugano", "Fact sheet 2020", "Damage limits, mean, extremes, purposes of the rule", "Linienreglement (diagram of outflow by level and day), treaty SR 0.721.325"],
+       ["Vierwaldstättersee", "Fact sheet 2020", "Tolerance band 433.45 to 434.00 m, outflow proportional to level inside it, steps outside, 430 m3/s, 12 m3/s residual", "Wehrreglement (numerical relation inside the band)"],
+       ["Zugersee", "Fact sheet 2020", "Seasonal target levels, gate rules (outflow 6.7 and 8.2 m3/s at 413.60 m)", "The internal regulation of the canton of Zug"],
+       ["Walensee, Sempacher-, Hallwiler-, Baldegger-, Ägerisee, Sarnersee, Lac de Joux", "none", "none", "Walensee and Bodensee: not regulated according to the BAFU page. The others: not covered by the BAFU fact sheets; no document found"]], [3.0 * cm, 3.6 * cm, 5.4 * cm, 4.6 * cm], fs=7)
+P("The record 2000-2026 was compared with the limits (figure below). The limits are soft: upper limits are exceeded in floods (Zürichsee 8 days above 406.60 m, Thunersee 26 days above 558.30 m, Lago Maggiore 31 days above 195.50 m), "
+  "and lower limits in droughts (Zürichsee 61 days below 405.45 m; whether exceptions were granted on those days has not been checked against the cantonal notices). "
+  "The Vierwaldstättersee stays inside its tolerance band on 74 % of the days and the Zugersee inside the spring and summer band on 37 %, which is expected because the band is a target that changes with the season. "
+  "At the Léman the monthly level of article 2 is met within 10 cm on 55 % of the days (mean absolute deviation 0.11 m). The outflow of Zürichsee fell below 29 m<super>3</super>/s on 0.7 % of the days, consistent with the lowest regulation line of 30 m<super>3</super>/s. "
+  "<b>The learned lake model of section 5.9 does not use these limits.</b> It learns from the record; the regulation texts serve to check it and are the basis for the next step, which is to replace the learned outflow by the rule where the rule is complete (Léman, Zürichsee after digitizing the chart).")
+P("<b>Lake Geneva as a test of the rule.</b> The Geneva regulation (RMORN) is the only complete text: monthly target levels from 371.70 to 372.30 m, an outflow of 50 to 550 m<super>3</super>/s and anticipation of rises. "
+  "It was written as an outflow rule that relaxes the level to the target of the month (one parameter, the time constant, fitted before the test years) and tested with the inflow of the following days known, as in section 5.9 (src/leman_rule.py). "
+  "The result is negative for short leads: in 2024-2026 the level error at 5 days is 5.3 cm with the targets of the regulation, 4.8 cm with the targets of practice (monthly mean level), 5.0 cm for persistence and 4.6 cm for holding the last outflow, against 3.5 cm for the learned model. "
+  "The fitted time constant is long (15 to 30 days): the monthly targets explain the seasonal course of the level but not the daily operation, which is also driven by the Seujet and Verbois power stations, the Arve and the weekly cycle. "
+  "The regulation is therefore kept as a check and as a bound (50 to 550 m<super>3</super>/s) and the learned model remains the forecast.")
+P("<b>Zürichsee.</b> The regulation of 1977 gives the outflow as a function of date and level (regulation lines of 30 to 230 m<super>3</super>/s). An automatic reading of the scanned chart failed (the vertices are too many and too close, and the grid is dense), so the lines are not coded. "
+  "As a substitute, the same function (outflow by date and level, increasing with level) was fitted on the record before the test years (src/zurich_rule.py) and used as the regulation is used, with the level following from the water balance and the inflow of the coming days known. "
+  "The outflow given the level of the day has an error of 21 to 27 m<super>3</super>/s, so the operation follows the regulation only roughly (pre-lowering, Sihl, forecasts). In 2024-2026 the level error at 5 days is 4.5 cm for this rule, 5.5 cm for persistence, 9.3 cm for holding the last outflow and 4.3 cm for the learned model. "
+  "The rule is better than persistence from 3 days, but not better than the learned model at any lead. The fitted outflow was not compared numerically with the lines of the chart.")
+fig("lake_limits_compliance.png", "Level of the lakes (5, 50 and 95 % by day of year, 2000-2026) and the limits of the regulation documents (red: low and upper limit; green: tolerance or target band).", maxh=8 * cm)
 
 # ------------------------------------------------------------------ 6 validation
 P("6. Validation, and how different systems are modeled", H1)

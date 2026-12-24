@@ -49,3 +49,6 @@ BAFU hydrological data (data.bafu.admin.ch, hydrodaten.admin.ch), BAFU topograph
 - `src/lake_operation_learning.py` (learned level change per lake; models in `data/Level2/forecast/lake_learning_models/`, used by `forecast_lakes.py`), `src/q_v6_search.py` (regional v6 search, not adopted).
 - `src/hybrid_national.py`, `src/hybrid_national_maps.py`, `src/hybrid_national_summary.py`: national hybrid scenario runs and the leave-block-out test.
 - 2026-12-24: dashboard card #card-scen (national hybrid scenarios, image asset) added; page version 32.
+- `src/lake_limits_compliance.py`: record against the limits read in the regulation documents (`data/Level1/regulation/lake_limits_2026-12-24.csv`; sources in `documents/2026-12-24_lake_regulation_sources.md`).
+- `src/leman_rule.py`: Geneva regulation as an outflow rule, compared with persistence and the learned model.
+- `src/zurich_rule.py`: outflow by date and level fitted on the record (substitute for the 1977 chart), compared with persistence and the learned model.
