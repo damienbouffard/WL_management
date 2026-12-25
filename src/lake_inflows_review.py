@@ -13,7 +13,7 @@ DATE = datetime.date.today().isoformat()
 D = os.path.join(ROOT, "data/Level2/lake_inflows")
 
 # Lake type, assigned by hand from the lake names (not from a data table): reservoirs of hydropower or river dams, and the two polygons without a usable BAFU name
-RESERVOIR = {"Wohlensee", "Klingnauer Stausee", "Schiffenensee", "Grimselsee", "Lac de Gruyère", "Sihlsee", "Klöntaler See", "Lai da Marmorera", "Dranse de Bagnes", "-", "nan", ""}
+RESERVOIR = {"Lago di Vogorno", "Wohlensee", "Klingnauer Stausee", "Schiffenensee", "Grimselsee", "Lac de Gruyère", "Sihlsee", "Klöntaler See", "Lai da Marmorera", "Dranse de Bagnes", "-", "nan", ""}
 NOTE = {161932: "unnamed in the BAFU table (river code CH0135660000, all reaches of that code unnamed; Limmat basin); outlet 66 m from the Linthkanal, Zürichsee upper end", 190316: "unnamed in the BAFU table (river code CH0110240000, all reaches unnamed; Ticino basin); 309 m from the Ticino mouth, Lago Maggiore",
         176546: "lake polygon named '-' in the BAFU table is the Alpnachersee (Vierwaldstättersee)", 173521: "lake polygon without a name: reservoir on the Rhône below Geneva and below the Arve (Verbois or Chèvres, not confirmed)"}
 
@@ -59,7 +59,7 @@ def main(min_km2=30.0):
         if str(r.lake) in ("-", "nan") or r.river == "(unnamed)": flags.append("name to resolve")
         if r.q_measured and cover < 0.5: flags.append("station cover < 50 %")
         if not r.q_measured and 0.2 <= cover < 0.5: flags.append(f"partial discharge cover {100 * cover:.0f} %")
-        out.append(dict(lake=r.lake, river=r.river, EZGNR=r.EZGNR, area_km2=r.area_km2, q_station=r.q_station, wt_station=r.wt_station,
+        out.append(dict(lake=r.lake, river=r.river, EZGNR=r.EZGNR, area_km2=r.area_km2, lon=r.lon, lat=r.lat, outlet_x=r.outlet_x, outlet_y=r.outlet_y, link=r.link, q_station=r.q_station, wt_station=r.wt_station,
                         stations_nested=";".join(str(s) for s, _ in nested), station_area_share=round(cover, 2), q_status=("measured" if r.q_measured else "partial" if cover >= 0.2 else "none"), same_name_stations=" | ".join(near),
                         model_q_mean_m3s=round(rq, 3) if rq == rq else np.nan, model_runoff_mm_yr=round(ro) if ro == ro else np.nan,
                         lakes_inside=";".join(lk), other_lakes_at_outlet=";".join(other), flags="; ".join(flags)))

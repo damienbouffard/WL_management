@@ -1,6 +1,6 @@
 """Direct inflows of every lake (>= 1 km2) with river names, measurement coverage and duplicate checks.
 
-An inflow = a BAFU catchment outlet point (layer Gebietsauslass of EZG_Gewaesser.gpkg, data/Level0/bafu_catchments) within 60 m of a lake polygon,
+An inflow = a BAFU catchment outlet point (layer Gebietsauslass of EZG_Gewaesser.gpkg, data/Level0/bafu_catchments) within 60 m of a lake polygon, or 60 m to 1 km when the catchment (>= 5 km2) does not contain the lake (column link),
 excluding the lake's own outlet catchment. Names come from Gebietsauslass, then from the receiving river reach (VorfluterAbschnitt).
 Measured information: a BAFU station on the same catchment, or on a nested catchment covering >= 50 % of its area (discharge), and the same with
 daily water temperature (data/Level0/bafu/daily_wt, non-empty files). Model information: the catchment is in the national run (data/Level2/national).
@@ -32,9 +32,20 @@ def main(min_lake_km2=1.0):
     # lake name of the largest-basin polygon: sub-lakes of the same name are one lake
     lake_ezgs = set(L.EZGNR)
     j = gpd.sjoin_nearest(A, L[["EZGNR", "Gewaessername", "area_km2", "geometry"]].rename(columns={"EZGNR": "lake_ezg", "Gewaessername": "lake", "area_km2": "lake_km2"}),
-                          how="inner", distance_col="dist_m", max_distance=60)
+                          how="inner", distance_col="dist_m", max_distance=1000)
     j = j[~j.EZGNR.isin(lake_ezgs)].copy()      # inflows of lake A that are themselves the outlet of another listed lake are kept below as lake_outflow
     j = j[j.EZGNR != j.lake_ezg]
+    # outlets 60 m to 1 km from the lake: the BAFU reach network stops before the lake for some rivers that cross a town (e.g. La Morges, 593 m).
+    # They count as inflows when the catchment does not contain the lake (otherwise it is downstream of it) and covers at least 5 km2.
+    Ea = gpd.read_file(os.path.join(ROOT, "data/Level1/catchments/ezg_all.gpkg")).set_index("EZGNR")
+    Lg = L.set_index("EZGNR").geometry
+    def keep(r):
+        if r.dist_m <= 60: return True
+        if Ea.area_km2.get(r.EZGNR, 0) < 5: return False
+        gl = Lg.get(r.lake_ezg); g = Ea.geometry.get(r.EZGNR)
+        if gl is None or g is None or isinstance(gl, gpd.GeoSeries): return False
+        return g.intersection(gl).area < 0.5 * gl.area and g.distance(gl) < 1000
+    j = j[j.apply(keep, axis=1)].copy()
     vname = V.dropna(subset=["Gewaessername"]).drop_duplicates("EZGNR").set_index("EZGNR").Gewaessername
     j["name"] = j.Gewaessername.fillna(j.EZGNR.map(vname)).fillna("(unnamed)")
     j["name"] = j.name.str.split("|").str[0].str.strip()
@@ -64,14 +75,27 @@ def main(min_lake_km2=1.0):
             ss = S[S.EZGNR.isin(sub)]
             has_lake_inside = any(pos.get(le) is not None and idx[pos[le]] != e and ge.contains(geoms[pos[le]].representative_point()) for le in lake_ezgs)
             if has_lake_inside: chk.append("contains_lake")
-            rows.append(dict(lake=lake, lake_km2=round(r.lake_km2, 2), EZGNR=e, river=r.name, area_km2=round(r.area_km2, 3), outlet_x=r.geometry.x, outlet_y=r.geometry.y,
+            rows.append(dict(lake=lake, lake_km2=round(r.lake_km2, 2), EZGNR=e, river=r.name, area_km2=round(r.area_km2, 3), outlet_x=r.geometry.x, outlet_y=r.geometry.y, link="adjacent" if r.dist_m <= 60 else "gap_60_1000m",
                              dist_to_lake_m=round(r.dist_m, 1), q_station=";".join(map(str, ss.station)), wt_station=";".join(map(str, ss[ss.wt].station)),
                              q_measured=len(ss) > 0, wt_measured=bool(ss.wt.any()), in_national_model=e in ids,
                              model_q_mean_m3s=round(float(Q.q_mean.get(e, np.nan)), 3), check=" ".join(chk)))
     R = pd.DataFrame(rows)
+    pts = gpd.GeoSeries(gpd.points_from_xy(R.outlet_x, R.outlet_y), crs=2056).to_crs(4326)
+    R["lon"] = pts.x.round(5); R["lat"] = pts.y.round(5)      # WGS84, place where the discharge and temperature of an ungauged inflow are predicted (outlet of its catchment)
     # `distinct` = False for a catchment nested in another inflow, or for the smaller of two same-name outlets within 150 m (duplicates of one river mouth)
-    ar = R.set_index("EZGNR").area_km2
+    ar = R.set_index("EZGNR").area_km2; dd = R.groupby("EZGNR").dist_to_lake_m.min()
+    # two outlets of the same river with the same catchment area (BAFU keeps one object per reach): keep the one nearest to the lake
+    loser = set()
+    for r_ in R.itertuples():
+        for c in r_.check.split():
+            if c.startswith("same_area_as"):
+                e2 = int(c.split(":")[1]); loser.add(max((dd[r_.EZGNR], r_.EZGNR), (dd[e2], e2))[1])
+    # rivers that the distance rule takes for inflows but that are not (checked by hand on the map and from the river names)
+    NOT_INFLOW = {194165: "Sihl: joins the Limmat below the outlet of Zuerichsee, does not enter the lake",
+                  178103: "Alp: joins the Sihl, entry into Sihlsee not confirmed"}
+    R["not_inflow_reason"] = R.EZGNR.map(NOT_INFLOW)
     def distinct(r):
+        if r.EZGNR in loser or r.EZGNR in NOT_INFLOW: return False
         for c in r.check.split():
             if c.startswith("nested_in"): return False
             if c.startswith("close_outlet") and ar[int(c.split(":")[1])] > r.area_km2: return False

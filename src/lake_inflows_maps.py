@@ -16,8 +16,7 @@ COL = {"both": "#1b9e77", "q": "#d95f02", "partial": "#e6ab02", "none": "#c0392b
 def main():
     P = pd.read_csv(os.path.join(ROOT, f"data/Level2/lake_inflows/lake_inflows_review_{DATE}.csv")).fillna({"q_station": "", "wt_station": "", "flags": ""})
     P["lake"] = P.lake.fillna("").astype(str).replace(RENAME)
-    R = pd.read_csv(os.path.join(ROOT, f"data/Level2/lake_inflows/lake_inflows_{DATE}.csv"))[["EZGNR", "outlet_x", "outlet_y"]].drop_duplicates("EZGNR")
-    P = P.merge(R, on="EZGNR")
+    P = P.drop(columns=[c for c in ("outlet_x", "outlet_y") if c in P.columns]).merge(pd.read_csv(os.path.join(ROOT, f"data/Level2/lake_inflows/lake_inflows_{DATE}.csv"))[["EZGNR", "outlet_x", "outlet_y"]].drop_duplicates("EZGNR"), on="EZGNR")
     P["status"] = np.where(P.wt_station != "", "both", np.where(P.q_station != "", "q", np.where(P.q_status == "partial", "partial", "none")))
     E = gpd.read_file(os.path.join(ROOT, "data/Level1/catchments/ezg_all.gpkg")).set_index("EZGNR")
     L = gpd.read_file(os.path.join(ROOT, "data/Level1/catchments/lakes.gpkg"))

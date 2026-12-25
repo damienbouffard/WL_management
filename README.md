@@ -58,3 +58,13 @@ BAFU hydrological data (data.bafu.admin.ch, hydrodaten.admin.ch), BAFU topograph
 - `src/drought_bias_test.py`, `src/drought_memory_test.py`: why the regional model overestimates low flows in dry years (year-blind protocol, long-memory features); results in `data/Level2/q_v6/`.
 - `src/calibration_drought_validation.py`: calibration fitted before the test year, scored in dry and normal years (low-flow bias, deficit below Q347); outputs in `data/Level2/q_v6/`, `figures/calibration_temporal.png`.
 - `src/lowflow_correction.py`: test of a low-flow correction factor from catchment descriptors at stations left out (no skill); `figures/lowflow_correction.png`.
+- `src/lake_inflow_deficit.py`: deficit below Q347 of the gauged inflows of each natural lake (lower bound, no model); `figures/lake_inflow_deficit.png`.
+- `src/report_figures_review.py`: framework figure and lake-balance figure redrawn after review 1 of the report.
+- `src/assimilation_spacing_test.py`: skill of the last-measurement correction for measurements every 1 to 14 days.
+- `src/catchment_outlets.py`: outlet coordinates (LV95 and WGS84) of the 9,129 catchments, i.e. where the national models predict Q and T.
+- `src/catchment_series_figure.py`: discharge and temperature figure and csv of one catchment from the national models (`python src/catchment_series_figure.py EZGNR "Name"`).
+- `src/report_tex.py`: LaTeX version of the report (`documents/latex/report.tex`); needs TeX Live (pdflatex, latexmk, packages tcolorbox, enumitem, titlesec, caption, longtable, float, microtype).
+- `src/download_vhv.py`: validated daily Q and T of the cantonal stations of the Veille Hydrologique Vaud (https://www.vhv.ch) into `data/Level0/vhv_vaud/`.
+- `src/vhv_stations_eval.py`: matching of these stations to BAFU catchments and blind test of models A and C.
+
+- `src/national_predict_vhv.py`, `src/lake_drought_volume.py`, `src/forecast_skill_by_lead.py`: national run with the Vaud-trained model A, drought volume terms per lake, forecast skill by lead time.

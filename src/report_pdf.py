@@ -36,8 +36,8 @@ BUL = ParagraphStyle("BUL", parent=B, leftIndent=12, bulletIndent=2, spaceAfter=
 NOTE = ParagraphStyle("NOTE", parent=B, fontSize=9.2, backColor=colors.HexColor("#fff4e5"), borderColor=colors.HexColor("#d1700f"), borderWidth=0.8, borderPadding=7, leading=12.6, alignment=0, spaceBefore=6, spaceAfter=12)
 
 story = []
-ORDER = ["framework_models", "framework_forecast", "report_chain", "national_hydrology_maps", "regional_v3_cv", "report_river_calval", "report_river_scores", "river_temperature_cv", "lake_balance_skill",
-         "lake_policy_model", "hybrid_aare_thun", "max_rain_by_month", "hybrid_national_scenarios", "hybrid_synthesis", "lake_learning_noq", "national_forecast_2026122400", "extremes_correction", "flood_alert_tradeoff", "lake_limits_compliance", "lake_inflows_review_01", "calibration_temporal", "lowflow_correction", "report_events_flood", "report_events_drought", "no_lakes_discharge", "no_lakes_extremes", "no_lakes_temperature_map",
+ORDER = ["framework_models_reviewed", "framework_forecast", "report_chain", "national_hydrology_maps", "regional_v3_cv", "report_river_calval", "report_river_scores", "river_temperature_cv", "lake_balance_zoom",
+         "lake_policy_model", "hybrid_aare_thun", "max_rain_by_month", "hybrid_national_scenarios", "hybrid_synthesis", "lake_learning_noq", "national_forecast_2026122400", "extremes_correction", "flood_alert_tradeoff", "lake_limits_compliance", "lake_inflows_review_01", "lake_inflow_deficit", "vhv_retrain", "lake_drought_volume", "calibration_temporal", "lowflow_correction", "report_events_flood", "report_events_drought", "no_lakes_discharge", "no_lakes_extremes", "no_lakes_temperature_map",
          "hybrid_no_lakes", "report_dash_map", "report_dash_calibration", "report_dash_temperature"]
 _seen = []
 
@@ -46,8 +46,17 @@ def R(key):
     return f"Figure {ORDER.index(key) + 1}"
 
 
+import re as _re
+_SYM = _re.compile(r"\b(e_0|t_0|Q_in|Q_out|Q_nat|Q_i|Q_347|Q_A|Q_B|V_y|A_c|T_s|T_m|T_b|p_c|d_s|d_a|d_i|k_0|k_1|k_2|k_r|f_r|s_1|s_2|q_0|q_1|q_2|q_p|theta_min|theta_max)\b")
+
+
+def sub(t):
+    """Subscripts for the symbols of the equations in running text (a whitelist, so that file names are not touched)."""
+    return _SYM.sub(lambda m: m.group(1).split("_")[0] + "<sub>" + m.group(1).split("_", 1)[1] + "</sub>", t)
+
+
 def P(t, s=B):
-    story.append(Paragraph(t, s))
+    story.append(Paragraph(sub(t), s))
 
 
 def bullets(items):
@@ -66,6 +75,37 @@ def fig(name, caption, width=W, maxh=None):
     story.append(KeepTogether([Image(str(p), width=ww, height=hh), Paragraph(caption, CAP)]))
 
 
+import io as _io
+import matplotlib as _mpl
+_mpl.use("Agg")
+import matplotlib.pyplot as _plt
+_EQN = [0]
+_KEEP = []
+
+
+def eq(tex, where=None):
+    """Display equation, numbered at the right (LaTeX subset of matplotlib mathtext), with an optional 'where' line."""
+    _EQN[0] += 1
+    fig = _plt.figure(figsize=(0.1, 0.1)); fig.text(0, 0, f"${tex}$", fontsize=13)
+    buf = _io.BytesIO(); fig.savefig(buf, format="png", dpi=300, bbox_inches="tight", pad_inches=0.03, transparent=True); _plt.close(fig)
+    buf.seek(0); w, h = PILImage.open(buf).size; buf.seek(0); _KEEP.append(buf)
+    k = 72 / 300 * 0.82; ww, hh = w * k, h * k
+    if ww > W - 2.4 * cm:
+        hh *= (W - 2.4 * cm) / ww; ww = W - 2.4 * cm
+    t = Table([[Image(buf, width=ww, height=hh), Paragraph(f"({_EQN[0]})", CELL)]], colWidths=[W - 1.3 * cm, 1.3 * cm])
+    t.setStyle(TableStyle([("ALIGN", (0, 0), (0, 0), "CENTER"), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (1, 0), (1, 0), "RIGHT"),
+                           ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
+    story.append(t)
+    if where:
+        P(where, SM)
+
+
+def desc(items):
+    """Bulleted description: a list of (label, text)."""
+    for lab, t in items:
+        story.append(Paragraph(sub(f"<b>{lab}.</b> {t}"), BUL, bulletText="-"))
+
+
 def table(rows, widths, head=True, fs=None):
     data = [[Paragraph(str(c), CELLB if (head and i == 0) else CELL) for c in r] for i, r in enumerate(rows)]
     t = Table(data, colWidths=widths, repeatRows=1 if head else 0)
@@ -78,7 +118,7 @@ def table(rows, widths, head=True, fs=None):
 
 def footer(c, d):
     c.saveState(); c.setFont("Helvetica", 7.5); c.setFillColor(GREY)
-    c.drawString(2.2 * cm, 1.2 * cm, "WL_management report, 24 December 2026. Entirely AI generated, not reviewed by a person.")
+    c.drawString(2.2 * cm, 1.2 * cm, "WL_management report, 25 Dec 2026. AI generated; review 1 by the project lead on 25 Dec 2026 (revision log, page 1).")
     c.drawRightString(A4[0] - 2.2 * cm, 1.2 * cm, f"{d.page}"); c.restoreState()
 
 
@@ -86,18 +126,26 @@ EV = json.load(open(ROOT / "data/Level2/report/mitigation_events.json"))
 VAL = list(csv.DictReader(open(ROOT / "data/Level2/report/validation_by_system.csv")))
 
 # ------------------------------------------------------------------ cover
-story.append(Spacer(1, 3.2 * cm))
+story.append(Spacer(1, 1.6 * cm))
 P("Protecting Swiss lakes and rivers against flood and drought", ParagraphStyle("T", parent=H1, fontSize=25, leading=30, textColor=INK))
 P("A national hydrology, a lake water balance and a mitigation tool: methods, validation, examples and use", ParagraphStyle("T2", parent=B, fontSize=13, leading=17, textColor=GREY, alignment=0))
-story.append(Spacer(1, 1.2 * cm))
-P("<b>This report is entirely AI generated.</b> The text, the calculations, the code, the figures and the selection of references were produced by "
-  "an AI assistant (Claude) working in the project folder, at the request of the project lead. No person has checked the text line by line. "
-  "Every number can be traced to a file of the project (listed in the last section), but the interpretation has not been reviewed by a hydrologist. "
-  "Reference metadata (authors, journal, year, DOI) were checked against web search results of the publishers or indexes; "
+story.append(Spacer(1, 0.6 * cm))
+P("<b>Aim.</b> The main goal is to evaluate the feasibility of an ALPWATERS website that integrates snow, rivers and lakes. The first step is to provide, for every lake, the information on all its tributaries "
+  "(name, catchment, measured or modeled discharge and temperature). The benefit of the approach is judged with three questions, given in section 1.", ParagraphStyle("AIM", parent=B, fontSize=10.2, leading=14))
+P("<b>Origin and review.</b> This report was written by an AI assistant (Claude) working in the project folder, at the request of the project lead: the text, the calculations, the code, the figures and the selection of references. "
+  "The project lead read the whole document on 25 December 2026 and commented on it (24 comments); the changes made in response are in the revision log below. "
+  "Apart from these comments, no person has checked the text line by line, and the interpretation has not been reviewed by a hydrologist. "
+  "Every number can be traced to a file of the project (listed in the last section). Reference metadata (authors, journal, year, DOI) were checked against web search results of the publishers or indexes; "
   "the full text of most references was not read, and references that could not be checked are marked as unverified. "
   "Mitigation proposals are replays of past events with perfect knowledge of the future. They are not operating instructions.", NOTE)
-story.append(Spacer(1, 4 * cm))
-P("Project: WL_management (Eawag)<br/>Date: 24 December 2026<br/>Observations and final weather grids to 30 November 2026; discharge and level updated daily (last update 24 December 2026); preliminary grids and ICON-CH2-EPS forecasts from 22 to 29 December", SM)
+P("Revision log", H2)
+table([["Date", "Version and review", "Main changes"],
+       ["21-24 Dec 2026", "Versions 1 to 4, AI draft. Not reviewed.", "First complete report, then additions (hybrid model on six systems, forecast chain, regulation texts)."],
+       ["25 Dec 2026", "Version 5, AI. Added: lake inflows (names, measurements, checks), dry-year bias of the regional model, temporal validation of the calibration, correction of the low flows.", "Section 5.12 and section 6 (dry years)."],
+       ["25 Dec 2026", "<b>Version 6. Review 1: whole document read by the project lead, 24 comments.</b>", "Aim and goals rewritten (ALPWATERS, three questions); strategies added to the limits; contents as a list; models A to G described in bullets, with the meaning of hindcast, equations of the calibration and of the hybrid model, and the role of each model stated; "
+        "framework figure redrawn with every model connected; inflow list completed with the rivers that end up to 1 km from a lake (La Morges), coordinates of the prediction points; tables of sections 5.1 and 5.2 explained line by line; lake-balance figure redrawn at readable size; new section 5.13 (deficit of the lakes from gauged inflows). Open points raised in the review are listed in section 10."],
+       ["to do", "Review 2: hydrologist", "-"]], [2.4 * cm, 6.3 * cm, 8.3 * cm])
+P("Project: WL_management (Eawag). Version 6, 25 December 2026. Observations and final weather grids to 30 November 2026; discharge and level updated daily (last update 25 December 2026); preliminary grids and ICON-CH2-EPS forecasts from 23 to 30 December.", SM)
 story.append(PageBreak())
 
 # ------------------------------------------------------------------ summary
@@ -107,42 +155,50 @@ P("The project builds one tool for three questions: what is the state of every l
   "four events replayed with the tool, the case of a country without lakes, and how to use the dashboard.")
 P("Main results", H2)
 bullets([
-    "<b>Discharge at any river reach.</b> A gradient-boosted tree model driven by gridded rain and temperature predicts natural daily discharge at stations it has never seen with a median Nash-Sutcliffe efficiency (NSE) of 0.70 (test 2024-2026). With a local calibration on the station record the median is 0.81, and 0.86 when yesterday's measurement is used. Errors on the annual maximum and on low flows are about 30 %.",
+    "<b>Discharge at any river reach.</b> A gradient-boosted tree model driven by gridded rain and temperature predicts natural daily discharge at stations it has never seen with a median Nash-Sutcliffe efficiency (NSE) of 0.70 (test 2024-2026). With a local calibration on the station record the median is 0.81, and 0.86 when yesterday's measurement is used. Errors on the annual maximum and on low flows are about 30 % (strategy to lower them: below).",
     "<b>Water temperature at any river reach.</b> Root mean square error (RMSE) 1.52 deg C at unseen stations (median station 1.15 deg C), 0.83 deg C with local calibration. The model has no skill in telling where it is wrong.",
     "<b>Lakes.</b> A water balance (level, inflow, outflow, rain, evaporation) is solved for the major lakes; the weekly inflow is checked at ten lakes (median NSE 0.92). A mitigation module replays past events with other outflows within the rules of the BAFU fact sheets.",
     "<b>Four events.</b> A flood of Lake Biel in 2005 (volume above the alert thresholds reduced by 37 %), a low-water period of Lake Biel and the Aare in 2018 (32 % less volume below the thresholds), the low water of Lake Zurich in 2026 (4 % less, at the price of a lower lake) and the Lucerne flood of 2021, where no admissible action helps. The last case shows the limit of the tool.",
     "<b>Without lakes</b> the annual flood would be 17 to 49 % higher and the seven-day low flow 8 to 27 % lower at six stations downstream of lakes. Water temperature in summer would be about 3.6 deg C lower at the median station.",
     "<b>Two alternative models were tested and not adopted:</b> a neural network (NSE 0.69; 0.71 blended) and a hybrid physics model with learned parameters (as good as the tree model at the Thun outlet, worse at small stations, better on snow, glaciers and the response to rain).",
 ])
-P("What the tool cannot do yet", H2)
-bullets([
-    "The forecast chain runs daily but has not been scored: the archive holds two ICON runs (23 and 24 December 2026), so skill by lead time cannot be stated; the one-day check shows no gain over persistence at low flow.",
-    "Level 4 floods are not detected reliably (1 of 16 events in the 2024-2026 test; 41 % of events in 1999-2023 at the model threshold); the peak correction improves the size of peaks, not the warnings.",
-    "Regulation rules are taken from the BAFU fact sheets and from the record; the full cantonal rules are not included.",
-    "Thirty-three strongly regulated or diverted stations are outside the validated domain. For 27 of them the national model gives the mean flow within 20 % in only 26 % of cases.",
-    "Discharge uncertainty is not usefully predicted (rank correlation 0.39 for discharge, 0.15 for temperature).",
-])
-P("Contents: 1 Goals; 2 Data and common elements; 3 Methods (models A to H, with references); 4 The modeling chain; 5 Results; 6 Validation, and how different systems are modeled; 7 Illustrative events (floods and droughts with proposed mitigation); 8 The case without lakes; 9 How to use the dashboard; 10 Next steps; 11 References and files.", SM)
+P("What the tool cannot do yet, and the strategy for each limit", H2)
+table([["Limit", "Strategy"],
+       ["Errors of about 30 % on the annual maximum and on low flows at an ungauged site. In a dry year the regional model overestimates the flow (2026: +14 %) and the deficit below Q347 is wrong by a factor 0.4 to 1.7 depending on the year, not on the site.",
+        "<b>Peaks:</b> keep the tail correction (error -19 % to -9 %); check the rain input against rain gauges, because the grid underestimates snowfall (RhiresD documentation); train on all flood days (tested: small gain). "
+        "<b>Low flows:</b> use the observed low-flow statistics at gauged sites; add gauges on the large ungauged inflows of the lakes (38 inflows larger than 30 km2 have none); quote the modeled deficit of an ungauged site as a range (about a factor 2.5); soil and groundwater memory features reduced the dry-year bias from +10 % to +4 % but did not improve the score, so they were not adopted."],
+       ["The forecast chain runs daily but has not been scored: the archive holds two ICON runs (23 and 24 December 2026); the one-day check shows no gain over persistence at low flow.",
+        "Run the chain every day and score it by lead time after two to four weeks, against persistence and climatology (script to write)."],
+       ["Level 4 floods are not detected reliably (1 of 16 events in the 2024-2026 test; 41 % of events in 1999-2023 at the model threshold); the peak correction improves the size of peaks, not the warnings.",
+        "Pool the events of all stations by return period to get enough events; warn on the probability that members exceed the threshold, and not on the control run; test a separate peak model for stations with more than ten level-3 events."],
+       ["Only four events are replayed with the mitigation tool.",
+        "Replay the ten largest floods and droughts of every lake (the dashboard already lists them) with one rule and report the statistics; begin with the lakes whose rule is complete (Lake Geneva, Lakes Biel and Zurich)."],
+       ["Regulation rules are taken from the BAFU fact sheets and from the record; the full cantonal rules are not included.", "Ask the cantons and operators for the regulation texts (section 5.11); digitize the 1977 chart of Lake Zurich."],
+       ["Thirty-three strongly regulated or diverted stations are outside the validated domain. For 27 of them the national model gives the mean flow within 20 % in only 26 % of cases.", "Learned operation (model H) on top of the natural flow, as for 27 stations (NSE 0.77); extend it to the remaining stations."],
+       ["Discharge uncertainty is not usefully predicted (rank correlation 0.39 for discharge, 0.15 for temperature).", "Use the disagreement between the tree model and the hybrid model as a second measure (section 10)."]], [8.3 * cm, 8.7 * cm])
+P("Contents", H2)
+table([["1", "Goals"], ["2", "Data and common elements"], ["3", "Methods: the models A to H, with references"], ["4", "The modeling framework and chain"],
+       ["5", "Results (5.1 to 5.16: discharge, temperature, lakes, hybrid model, forecast, peaks, regulation, inflows, deficit of the lakes and new stations of the Canton of Vaud, drought volume, short checks)"], ["6", "Validation, and how different systems are modeled"],
+       ["7", "Illustrative events: floods and droughts with proposed mitigation"], ["8", "The case without lakes"], ["9", "How to use the dashboard"], ["10", "Next steps"], ["11", "References and files"]], [1.2 * cm, 15.8 * cm], head=False)
 story.append(PageBreak())
 
 # ------------------------------------------------------------------ 1 goals
 P("1. Goals", H1)
-P("Switzerland regulates its large lakes to limit floods and to sustain low flows in the rivers downstream. Both tasks depend on water that is stored in lakes, snow, glaciers, soils "
-  "and hydropower reservoirs, and both are under pressure from a changing climate. The project, started on 20 December 2026, has three goals, in this order:")
+P("<b>Main goal.</b> To evaluate the feasibility of an ALPWATERS website that integrates snow, rivers and lakes for Switzerland. The first step is to provide, for every lake, all the information on its tributaries: their names, which of them are measured, "
+  "and the discharge and temperature of those that are not, estimated by a model. The benefit of the approach is evaluated with three questions:")
 bullets([
-    "<b>1. A first complete hydrology of Switzerland</b>, lakes and rivers, including lake evaporation and river temperature, at any place and not only where a gauge exists.",
-    "<b>2. The volume of water to store</b> to avoid a drought, with the residual flows that must remain in the rivers, and, with the same tool, to avoid a flood.",
-    "<b>3. The foundations of an operational approach</b>: daily update, tests, archiving of forecasts, and a dashboard that a non-specialist can read.",
+    "<b>1. Hydrology.</b> Can discharge and temperature be given at any place, for every inflow of every lake, and not only where a gauge exists? (sections 5, 5.12 and 6)",
+    "<b>2. Storage.</b> How much water must be stored to avoid a drought, with the residual flows that must remain in the rivers, and with the same tool to avoid a flood? (sections 5.13 and 7)",
+    "<b>3. Operation.</b> What is needed to run it every day, with weather forecasts, tests, an archive and a dashboard that a non-specialist can read? (sections 5.9, 9 and 10)",
 ])
-P("The first aim stated in the project file was narrower (a box model of single lakes, driven by BAFU lake discharge and ICON rain). It became national because the lakes are linked: "
+P("These three questions are the three objectives set at the start of the project on 20 December 2026, in this order of work: hydrology first, then flood storage, then drought storage, then the operational foundations. "
+  "The aim written in the project file was a management tool that protects Swiss lakes against flood (first) and drought: a simple box model of each lake (inflow, outflow, hypsometry), driven by BAFU lake discharge and ICON rain, validated against observed levels, "
+  "then extended to ICON forecasts to predict river discharge and lake level, to compare the level with the maximum acceptable level of each lake and to propose mitigation at the Swiss scale. "
+  "The scope is all major Swiss lakes with one generic pipeline; a demonstration prototype of the whole chain is the deliverable.")
+P("Switzerland regulates its large lakes to limit floods and to sustain low flows in the rivers downstream. Both tasks depend on water that is stored in lakes, snow, glaciers, soils "
+  "and hydropower reservoirs, and both are under pressure from a changing climate. The project became national because the lakes are linked: "
   "the Aare passes through three lakes before Biel, the Limmat through two, and a decision at one lake changes the river downstream. Flood comes first in the order of work, because it needs the fewest "
   "assumptions about residual flows; drought follows.", B)
-P("Questions this report answers", H2)
-bullets(["How well can we estimate discharge and temperature where no one measures them?",
-         "How do the models treat glaciers, karst, hydropower and lakes, and where do they fail?",
-         "What would a managed outflow have changed in four real events?",
-         "What would the rivers look like without lakes?",
-         "What is ready for use, and what is missing?"])
 P("What this report does not claim", H2)
 P("It does not claim that the mitigation shown could have been applied. Each replay assumes that the manager knew the weather 7 to 21 days ahead; real forecasts are less accurate. It does not claim "
   "that the models are right under a changed climate: the tree models are not constrained outside the observed range, and the hybrid model that is constrained was tested on one basin only.")
@@ -165,12 +221,18 @@ P("Elevation-band snow and ice", H3)
 P("Each catchment is split into nine altitude bands. The temperature of a band is the catchment mean plus 6.5 K per km of altitude difference. Precipitation is snow below 0 deg C, rain above 2 deg C, "
   "and a linear mix between. Snow melts at 3 mm per degree-day, ice at 6 mm per degree-day (referenced to 2,900 m). Potential evaporation follows Oudin et al. (2005), a temperature and radiation formula. "
   "Degree-day melt follows Hock (2003). These quantities are computed once and used by all models.")
+P("<b>Open point (review comment):</b> why not take the temperature of the bands directly from ICON? ICON-CH2 has a 2 km grid with its own orography and would give a temperature for each band without the fixed gradient of 6.5 K per km "
+  "(which fails in inversions). The weather input already switches by date: observed grids up to yesterday, preliminary grids for the last days, ICON members for the forecast days. "
+  "A switch by source for the band temperature is possible, but the models were trained with the gridded observations (1999 to 2026) and the ICON archive of the project holds two runs, so the effect cannot yet be trained or tested; "
+  "it is a test to run once weeks of ICON analyses are archived (band temperature from ICON against the lapse-rate temperature, both compared with the stations).")
 P("Evaluation protocol", H3)
 P("Every design choice is made on development data with spatial block cross-validation (eight blocks of neighboring stations, 1999-2023), so that a station is never predicted by a model that has seen it "
   "or its neighbors (Roberts et al., 2017). A test set (six other blocks, training to 2023, scored on 2024-2026) is opened rarely and its uses are counted. The LSTM tuning used a third split (four folds, trained to 2019, scored 2020-2023). "
   "The validated domain, called domain C, is the 140 of 173 river stations that are not strongly regulated or diverted. All scores are medians over stations unless stated otherwise.")
 P("Scores", H3)
-P("The Nash-Sutcliffe efficiency (NSE; Nash and Sutcliffe, 1970) is 1 for a perfect model and 0 for a model no better than the long-term mean of the station. "
+P("The Nash-Sutcliffe efficiency (NSE; Nash and Sutcliffe, 1970) compares the squared error of a model with the variance of the observations:")
+eq(r"\mathrm{NSE}=1-\frac{\sum_t\left(Q_{\mathrm{obs}}(t)-Q_{\mathrm{mod}}(t)\right)^2}{\sum_t\left(Q_{\mathrm{obs}}(t)-\overline{Q_{\mathrm{obs}}}\right)^2}",
+   "It is 1 for a perfect model and 0 for a model no better than the long-term mean of the station. "
   "It is dominated by high flows; we also report NSE of the logarithm of discharge, which emphasizes low flows. We do not use the Kling-Gupta efficiency (Gupta et al., 2009), "
   "whose zero is not a mean-flow benchmark (Knoben et al., 2019). Persistence (tomorrow equals today) scores 0.72 at one day, 0.38 at three days and 0.14 at seven days; the day-of-year climatology scores 0.07. "
   "A model must be read against these baselines.")
@@ -181,46 +243,98 @@ P("3. Methods: the models", H1)
 P("Eight model elements are described. A to E form the production chain. F and G are alternatives that were tested; H is a set of variants that did not help. The letters are those of page 5 of the workflow PDF. "
   "The code is in <font face='Courier'>src/</font>; a longer description is in <font face='Courier'>documents/2026-12-21_models_description.md</font>.")
 P("A. Regional discharge model (production: Q v5)", H2)
-P("<b>Task.</b> Natural daily discharge (no lakes, no diversion, no hydropower operation) in every reach of Switzerland, with or without a gauge. "
-  "<b>Method.</b> A single LightGBM model (Ke et al., 2017), a gradient-boosted decision tree ensemble: 500 trees, 63 leaves, learning rate 0.05, strong row and column subsampling, rows thinned to every third day. "
-  "The target is the square root of the specific discharge (mm per day), which reduces the weight of floods in the loss. "
-  "<b>Inputs.</b> Rain and its exponentially weighted antecedent sums (1 to 90 days), air temperature, snow water equivalent and melt (whole catchment and by band), ice melt, potential evaporation and its sums, day of year, calendar flags "
-  "(weekday, holidays; they capture residual operation), and catchment descriptors including the hydropower and glacier shares. One model serves all catchments; the descriptors tell it which catchment it predicts. "
-  "<b>Why trees.</b> In large-sample hydrology, models that learn across many catchments and use catchment attributes beat models calibrated one catchment at a time (Kratzert et al., 2019). "
-  "Tree ensembles are cheaper to train than LSTM networks and were as accurate in our tests (section 5). "
-  "<b>Limits.</b> No conservation of water, no explicit state, no constraint outside the training range.")
+desc([("Role of the model", "It gives the natural daily discharge (no lakes, no diversion, no hydropower operation) of every reach of Switzerland, with or without a gauge. "
+       "It is run <b>without any measurement of discharge</b>: it behaves as if there were no gauge left in Switzerland. This is also how it is tested. At each gauged station the prediction comes from a model that has seen neither that station nor the stations of its spatial block, "
+       "and it is compared with the measurement; the score is therefore the quality to expect at a place without a gauge. Each catchment is computed independently of the others, from its own weather and descriptors: no water is routed from upstream stations to downstream ones, and no station informs its neighbor."),
+      ("Target", "The model predicts the square root of the specific discharge, that is the discharge divided by the catchment area (so that small and large catchments are comparable). The square root reduces the weight of floods in the fit:")])
+eq(r"q=\frac{86.4\,Q}{A_{\mathrm{c}}},\qquad y=\sqrt{q}", "Q in m3/s, catchment area A_c in km2, q in mm per day.")
+desc([("Method", "Gradient boosting (LightGBM, Ke et al., 2017): a sequence of small decision trees, each fitted to the errors that the previous trees left:")])
+eq(r"\hat{y}(\mathbf{x})=\sum_{m=1}^{500}\eta\,f_m(\mathbf{x}),\qquad \eta=0.05",
+   "x is the vector of inputs of the day; each tree f_m has at most 63 leaves and adds 5 % of its correction. Each tree sees only a random part of the days and of the variables, which stops it from fitting noise; only every third day is used for training, because consecutive days are almost identical.")
+desc([("Inputs", "Rain and its exponentially weighted antecedent sums (1 to 90 days), air temperature, snow water equivalent and melt (whole catchment and by band), ice melt, potential evaporation and its sums, day of year, calendar flags "
+       "(weekday, holidays; they capture residual operation) and the catchment descriptors, including the hydropower and glacier shares. One model serves all catchments; the descriptors tell it which catchment it predicts."),
+      ("Why trees", "In large-sample hydrology, models that learn across many catchments with catchment attributes beat models calibrated one catchment at a time (Kratzert et al., 2019). Tree ensembles are cheaper to train than LSTM networks and were as accurate in our tests (section 5)."),
+      ("Limits", "No conservation of water, no explicit state, no constraint outside the training range.")])
 P("B. Local calibration (Q v5, local stage)", H2)
-P("At a gauged station the residual of model A is regressed (ridge, logarithmic space) on two seasonal harmonics, the working-week cycle and the level of the prediction, on calibration years only (at least three years). "
-  "When yesterday's measurement is known, the last residual is carried forward with a decay of one global value. The result is a hindcast, because the weather of the day is taken as known. "
-  "The idea of a regional model followed by a station-specific correction is that of regionalization in operational hydrology, for which the Swiss reference is the PREVAH model with regionalized parameters (Viviroli et al., 2009).")
+desc([("Role of the model", "At a gauged station, it corrects model A with the station's own record. It does not exist at an ungauged reach."),
+      ("Calibration", "The residual of A is taken in logarithmic space, with a small constant to avoid the logarithm of zero:")])
+eq(r"r(t)=\ln\left(Q_{\mathrm{obs}}(t)+\varepsilon\right)-\ln\left(Q_A(t)+\varepsilon\right)")
+P("It is regressed (ridge regression, on calibration years only, at least three) on the level of the prediction, two seasonal harmonics of the day of year d and the working-week cycle w(t):", B)
+eq(r"\hat{r}(t)=a_0+a_1\ln\left(Q_A(t)+\varepsilon\right)+\sum_{j=1}^{2}\left[b_j\sin\frac{2\pi j d}{365}+c_j\cos\frac{2\pi j d}{365}\right]+w(t)")
+P("The calibrated discharge is then:", B)
+eq(r"Q_B(t)=\exp\left[\ln\left(Q_A(t)+\varepsilon\right)+\hat{r}(t)\right]-\varepsilon")
+desc([("Last measurement", "When the discharge of day t0 is known, the error that the calibrated model made on that day is")])
+eq(r"e_0=r(t_0)-\hat{r}(t_0)")
+P("and it is carried forward with a decay: for a later day t,", B)
+eq(r"Q_B'(t)=\exp\left[\ln\left(Q_B(t)+\varepsilon\right)+\rho^{\,t-t_0}\,e_0\right]-\varepsilon,\qquad \rho=0.8",
+   "The decay rho = 0.8 per day is the same for all stations (tested from 0.5 to 0.97 on 2024-2026). Yesterday's measurement therefore counts 80 % today and about 5 % after two weeks. "
+   "A new measurement replaces the old error; the corrections do not add up.")
+desc([("Hindcast, not forecast", "The scores 0.81 and 0.86 of section 5.1 are <b>hindcast</b> scores: the model is replayed over the past with the weather of each day taken as known (the observed grids). They do not include the error of a weather forecast. "
+       "They are an upper limit of the skill of a forecast for the coming days; the forecast chain (section 4) uses ICON members instead of the observed weather and has not yet been scored (section 5.9)."),
+      ("Daily operation at a gauged river", "This is the usual case: a new measurement every day. Each morning the chain (1) reads the BAFU measurement of the day before, t0; (2) computes the error e_0 that the calibrated model B made on t0, as a ratio in logarithmic space "
+       "(model 10 m3/s, measured 12 m3/s: +20 %); (3) runs models A and B for today and the coming days with the weather of the day and the ICON members; (4) applies to each day the error e_0 multiplied by 0.8 for every day since t0 (table below). "
+       "The next morning the new measurement gives a new error that replaces the old one. If the error persists from day to day the correction follows it; if it changes (a rain that the model missed), the correction follows with a delay of one day. "
+       "The correction cannot know of a flood that starts tomorrow because of a rain that is wrongly forecast.")])
+table([["Day, counted from the last measurement (t0 = yesterday)", "Today", "+1 day", "+2 days", "+3 days", "+4 days", "+5 days"],
+       ["Share of the error of t0 that is applied (0.8 to the power of the days since t0)", "80 %", "64 %", "51 %", "41 %", "33 %", "26 %"],
+       ["Example: error of t0 = +20 %; correction of the model", "+16 %", "+13 %", "+10 %", "+8 %", "+7 %", "+5 %"]], [6.2 * cm, 1.8 * cm, 1.8 * cm, 1.8 * cm, 1.8 * cm, 1.8 * cm, 1.8 * cm])
+desc([("Measurements that are not daily", "(src/assimilation_spacing_test.py, 140 stations, July 2025 to November 2026, measurements thinned to one every k days, all phases averaged): median NSE 0.79 without measurement, "
+       "0.87 with a measurement every day, 0.85 every 2 days, 0.83 every 3 and 5 days, 0.82 every 7 and 10 days and 0.81 every 14 days; the persistence of the same measurements falls from 0.67 to 0.35 (5 days) and 0.01 (14 days). "
+       "The decay of 0.8 per day is close to the best value for every spacing (0.7 to 0.9; the NSE changes by less than 0.015), so one value is kept. The gain of the last measurement is therefore about +0.07 with daily data, +0.04 every 5 days and +0.01 every 14 days."),
+      ("Reference", "The idea of a regional model followed by a station-specific correction is that of regionalization in operational hydrology, for which the Swiss reference is the PREVAH model with regionalized parameters (Viviroli et al., 2009).")])
 P("C. Water temperature (production: T v3)", H2)
-P("A second LightGBM model on air temperature, snow, discharge where known, catchment descriptors, a glacier melt proxy, hydropower, and the Simstrat 1 m temperature of the outermost upstream lake; monotone in air temperature. "
-  "A national version drops discharge, hydropower and karst, which are not known everywhere, and is applied to ungauged reaches. A seasonal harmonic regression of the residual is the local calibration. "
-  "The choice of a machine-learning model for temperature follows Feigl et al. (2021), who found tree and neural models better than linear regression and than air2stream (Toffolon and Piccolroaz, 2015) in ten Austrian catchments, "
-  "and Rahmani et al. (2021), who showed that an LSTM with streamflow as an input is very accurate in 118 US basins. Padrón et al. (2025) forecast temperature at Swiss stations with deep-learning models. "
-  "Our model is statistical and has no heat budget; the dependence on discharge is used only locally.")
+desc([("Method", "A second LightGBM model on air temperature, snow, discharge where known, catchment descriptors, a glacier melt proxy, hydropower, and the Simstrat 1 m temperature of the outermost upstream lake; monotone in air temperature."),
+      ("National version", "It drops discharge, hydropower and karst, which are not known everywhere, and is applied to ungauged reaches. A seasonal harmonic regression of the residual is the local calibration."),
+      ("Why machine learning", "Feigl et al. (2021) found tree and neural models better than linear regression and than air2stream (Toffolon and Piccolroaz, 2015) in ten Austrian catchments; Rahmani et al. (2021) showed that an LSTM with streamflow as an input is very accurate in 118 US basins; "
+       "Padron et al. (2025) forecast temperature at Swiss stations with deep-learning models."),
+      ("Limits", "Our model is statistical and has no heat budget; the dependence on discharge is used only locally.")])
 P("D. Lake water balance", H2)
-P("The volume balance inflow = outflow + A dh/dt + (E - P) A is solved for each lake from the measured level and outflow, rain from the grid, and evaporation E from a bulk formula "
-  "(Livingstone and Imboden, 1989; as in Simstrat, Gaudard et al., 2019) with the Simstrat 1 m temperature and MeteoSwiss station data. Inflow is the sum of gauged tributaries and the model A flow of the ungauged remainder. "
-  "Where the outflow is not gauged, the balance reconstructs it. Evaporation is uncertain by about 30 %. Weekly inflow NSE is 0.71 to 0.96 at ten lakes (median 0.92).")
+P("The volume balance is solved for each lake from the measured level h and outflow, the rain P from the grid, and the evaporation E from a bulk formula "
+  "(Livingstone and Imboden, 1989; as in Simstrat, Gaudard et al., 2019) with the Simstrat 1 m temperature and MeteoSwiss station data:", B)
+eq(r"Q_{\mathrm{in}}=Q_{\mathrm{out}}+A\,\frac{dh}{dt}+(E-P)\,A", "Q_in is the inflow of the rivers, Q_out the outflow, A the lake area, dh/dt the change of level.")
+desc([("Inflow", "It is the sum of the gauged tributaries and the model A flow of the ungauged remainder. Where the outflow is not gauged, the balance reconstructs it."),
+      ("Skill", "Evaporation is uncertain by about 30 %. Weekly inflow NSE is 0.71 to 0.96 at ten lakes (median 0.92).")])
 P("E. Mitigation replay and optimizer", H2)
-P("Model D is replayed with a changed outflow. The outflow follows the simulated level through a slope dQ/dh specific to each lake (response time 3 to 60 days), is limited by the outlet capacity and by the rules of the BAFU fact sheets "
-  "(Brienz curve, Lucerne residual and maximum outflow, minimum levels, the Murgenthal limit), and is routed downstream with fixed travel times. Murten, Neuchatel and Biel form one reservoir with one lever (the Port weir at Biel). "
-  "An optimizer chooses, for each lever lake, a change of outflow (m3/s), a start and a duration, to minimize the water volume above the alert thresholds (flood) or below the low-water thresholds (drought) at the stations of the system, "
-  "with a penalty on the volume of water moved and, for droughts, on lake levels below their limit. One constant change of outflow per lever lake and a common start and duration are searched by coordinate descent with random pair moves. The optimizer is the dashboard's own JavaScript, run outside the browser to produce the numbers of section 7.")
+desc([("Replay", "Model D is replayed with a changed outflow. The outflow follows the simulated level through a slope dQ/dh specific to each lake (response time 3 to 60 days), is limited by the outlet capacity and by the rules of the BAFU fact sheets "
+       "(Brienz curve, Lucerne residual and maximum outflow, minimum levels, the Murgenthal limit), and is routed downstream with fixed travel times. Murten, Neuchatel and Biel form one reservoir with one lever (the Port weir at Biel)."),
+      ("Optimizer", "For each lever lake it chooses a change of outflow (m3/s), a start and a duration, to minimize the water volume above the alert thresholds (flood) or below the low-water thresholds (drought) at the stations of the system, "
+       "with a penalty on the volume of water moved and, for droughts, on lake levels below their limit. One constant change of outflow per lever lake and a common start and duration are searched by coordinate descent with random pair moves."),
+      ("Code", "The optimizer is the dashboard's own JavaScript, run outside the browser to produce the numbers of section 7.")])
 P("F. LSTM (not adopted)", H2)
-P("A long short-term memory network (Hochreiter and Schmidhuber, 1997) in PyTorch reads one year of daily rain, temperature, snow, evaporation and ice-melt inputs with the catchment descriptors (128 cells; loss on the last 185 days of each 365-day window). "
-  "This follows Kratzert et al. (2018, 2019). Three networks with different settings are averaged. Settings were chosen on the separate SELECT split. "
-  "Result: NSE 0.69 alone, 0.71 blended with A at 30 %; extremes are not better (Frame et al., 2022, also found that an LSTM stays accurate on extremes, but that mass-balance constraints lowered the skill). The gain of 0.014 is the size of the noise from the choice of blocks, so the production model is unchanged.")
+desc([("Method", "A long short-term memory network (Hochreiter and Schmidhuber, 1997) in PyTorch reads one year of daily rain, temperature, snow, evaporation and ice-melt inputs with the catchment descriptors (128 cells; loss on the last 185 days of each 365-day window), "
+       "after Kratzert et al. (2018, 2019). Three networks with different settings are averaged; settings were chosen on the separate SELECT split."),
+      ("Result", "NSE 0.69 alone, 0.71 blended with A at 30 %; extremes are not better (Frame et al., 2022, also found that an LSTM stays accurate on extremes, but that mass-balance constraints lowered the skill). "
+       "The gain of 0.014 is the size of the noise from the choice of blocks, so the production model is unchanged.")])
 P("G. Hybrid physics model with learned parameters (not adopted)", H2)
-P("<b>Rationale.</b> From a scientific viewpoint, and not from a fit viewpoint, the best method is one that conserves water and energy, has explicit states, and learns its parameters across catchments from their descriptors. "
-  "This is differentiable parameter learning (Tsai et al., 2021; reviewed by Shen et al., 2023). "
-  "<b>Structure.</b> Per catchment, nine altitude bands with a snow store (degree-day melt, seasonal melt factor), glacier ice (melts where the snow is gone; snow that survives to 1 October becomes glacier storage), a soil store with non-linear runoff generation and evaporation limited by soil moisture "
-  "(in the manner of HBV; Seibert and Vis, 2012), a fast and a slow groundwater store, and a hydropower reservoir that stores part of the summer runoff and releases it in winter. A small neural network maps 28 catchment descriptors to 17 parameters; "
-  "the whole chain is written in PyTorch and trained by gradient descent on the discharge. Lakes are solved by water balance with a fitted outflow rule (level, inflow, season; monotone). "
-  "<b>Training.</b> 125 stations, excluding the Aare to Thun and the years 2003, 2011, 2015, 2018 and 2022 (warm and dry), plus a declared glacier term: the national mean annual mass balance of the GLAMOS reference glaciers "
-  "(2010-2023 mean -1.18 m w.e. per year, geodetic -1.0) for training catchments with more than 3 km2 of ice. "
-  "<b>Test:</b> the Aare to Thun (section 5.5). A first version accumulated snow without limit and was corrected with the firn rule; a second had a glacier bias of -1.76 m w.e. per year, corrected with a precipitation gradient and the declared glacier term.")
+desc([("Rationale", "From a scientific viewpoint, and not from a fit viewpoint, the best method is one that conserves water and energy, has explicit states, and learns its parameters across catchments from their descriptors. "
+       "This is differentiable parameter learning (Tsai et al., 2021; reviewed by Shen et al., 2023)."),
+      ("Two parts", "The <b>physics</b> is a set of equations written by hand, solved each day for nine altitude bands b of the catchment (band temperature T_b = catchment mean plus 6.5 K per km); every step conserves water. "
+       "The <b>learned</b> part is only the choice of the parameters of these equations (named below) from the descriptors of the catchment.")])
+P("Physics, step 1: snow", H3)
+eq(r"s_b=\mathrm{clip}\left(\frac{T_s+1-T_b}{2},\,0,\,1\right),\qquad P^{\mathrm{snow}}_b=s_b\,p_c\,P_b",
+   "Share of the precipitation that falls as snow (all snow below T_s - 1, none above T_s + 1); p_c is a correction of the precipitation.")
+eq(r"M_b=\min\left(\mathrm{SWE}_b,\ \mathrm{DDF}\cdot\max(0,\,T_b-T_m)\right),\qquad \mathrm{DDF}=d_s\left[1+d_a\sin(\mathrm{season})\right]",
+   "The snow store SWE grows by the snowfall and loses the melt M (degree-day method; Hock, 2003; d_s melt factor, d_a its seasonal amplitude, T_m melt threshold).")
+P("Physics, step 2: glacier ice", H3)
+eq(r"M^{\mathrm{ice}}_b=d_i\,\max(0,\,T_b-T_m)\,\exp\left(-\frac{\mathrm{SWE}_b}{20\ \mathrm{mm}}\right)",
+   "On the glacier share of the band, ice melts where the snow has gone (d_i ice melt factor). Snow that survives to 1 October becomes glacier storage.")
+P("Physics, step 3: soil (in the manner of HBV; Seibert and Vis, 2012)", H3)
+eq(r"W=P^{\mathrm{rain}}+M,\qquad r=W\left(\frac{\mathrm{SM}}{\mathrm{FC}}\right)^{\beta},\qquad \mathrm{ET}=\mathrm{PET}\cdot\min\left(1,\ \frac{\mathrm{SM}}{\mathrm{LP}\cdot\mathrm{FC}}\right)",
+   "The water W (rain and melt) fills the soil store SM of capacity FC; the runoff r grows with the filling (exponent beta); evaporation ET follows the potential evaporation PET and the filling (limit LP). What exceeds FC spills to the groundwater.")
+P("Physics, step 4: groundwater", H3)
+eq(r"q_0=k_0\max(0,\,s_1-\mathrm{UZL}),\qquad q_1=k_1 s_1,\qquad q_2=k_2 s_2,\qquad Q_{\mathrm{nat}}=q_0+q_1+q_2",
+   "A fast store s_1 receives r, the spill and the ice melt; it drains by a quick flow q_0 above the threshold UZL and by a slower flow q_1. It percolates min(perc, remainder) to a slow store s_2, which drains by q_2. Q_nat is the natural discharge of the catchment.")
+P("Physics, step 5: hydropower reservoir", H3)
+eq(r"S=\min\left(f_r\,Q_{\mathrm{nat}}\,\mathbf{1}_{\mathrm{summer}},\ V_{\max}-V\right),\qquad R=k_r\,V\,\mathbf{1}_{\mathrm{winter}},\qquad Q=Q_{\mathrm{nat}}-S+R",
+   "A reservoir of volume V stores a share f_r of the summer runoff (up to the capacity of the catchment) and releases the share k_r of its content in winter. Q is the discharge that the station sees. The glacier mass balance is a by-product that can be compared with the observations.")
+P("What is learned", H3)
+eq(r"\boldsymbol{\theta}=\boldsymbol{\theta}_{\min}+\left(\boldsymbol{\theta}_{\max}-\boldsymbol{\theta}_{\min}\right)\,\sigma\left(\mathrm{NN}(\mathbf{a})\right)",
+   "A small neural network NN (two hidden layers of 48 units) maps the 28 static descriptors a of the catchment to the 17 parameters theta = (p_c, T_s, T_m, d_s, d_a, d_i, FC, beta, LP, k_0, UZL, k_1, perc, k_2, f_r, k_r and a precipitation gradient). "
+   "The sigmoid keeps each parameter in a physical range between theta_min and theta_max.")
+desc([("Training", "The whole chain (descriptors to parameters to discharge) is written in PyTorch and trained by gradient descent on the discharge of 125 stations, excluding the Aare to Thun and the years 2003, 2011, 2015, 2018 and 2022 (warm and dry). "
+       "A declared glacier term is added to the loss: the national mean annual mass balance of the GLAMOS reference glaciers (2010-2023 mean -1.18 m w.e. per year, geodetic -1.0) for training catchments with more than 3 km2 of ice. "
+       "Nothing else is learned: states and fluxes obey the equations above, and the network only chooses the parameters, so that it can also do it for a catchment without a gauge. Lakes are solved by water balance with a fitted outflow rule (level, inflow, season; monotone)."),
+      ("Test", "The Aare to Thun (section 5.5). A first version accumulated snow without limit and was corrected with the firn rule; a second had a glacier bias of -1.76 m w.e. per year, corrected with a precipitation gradient and the declared glacier term.")])
 P("H. Variants for extremes (dropped)", H2)
 P("Weighting of extreme days, other transformations of discharge, and larger trees changed the median error on the annual maximum between 24.0 and 27.2 % (model A: 25.3 %) and on low flows between 21.2 and 23.6 % (A: 22.2 %) on development data. No gain.")
 P("Two model families together", H3)
@@ -234,8 +348,8 @@ P("4. The modeling framework and chain", H1)
 P("The framework has one national model and several layers around it, each added to remove one identified weakness. Model A gives the natural flow of every reach from weather and catchment descriptors. "
   "Model B corrects it where a record exists. Model D solves the lakes. Model C gives water temperature. Model H learns the operation of regulated stations on top of A. "
   "The hybrid model G, which has physics (snow, glaciers, soil, groundwater, reservoir) with parameters learned by a network, is used as a cross-check and for scenarios, not as the production predictor, "
-  f"because it is less accurate on discharge in every basin tested (section 5.8). {R('framework_models')} shows the layers and what each is used for.")
-fig("framework_models.png", "The modeling framework. Inputs (blue), models in production (green), models used as a scenario tool or add-on (yellow) and products (red).", maxh=14 * cm)
+  f"because it is less accurate on discharge in every basin tested (section 5.8). {R('framework_models_reviewed')} shows the layers and what each is used for.")
+fig("framework_models_reviewed.png", "The modeling framework. Inputs (blue), models in production (green), models used as a scenario tool or add-on (yellow) and products (red). Arrows show which output feeds which model; the dashed arrow is used only where the data exist.", maxh=15 * cm)
 P(f"The operational chain ({R('framework_forecast')}) runs once a day after the 00 UTC ICON run. It archives the 21 members, updates the observations and the preliminary weather grids, runs model A for every member, "
   "calibrates with the station record and the last measurement, routes the members through the lakes, and then applies the peak correction and the alert rules (section 5.10). "
   "The same model A runs for all 9,129 catchments for the map; there is no calibration at ungauged reaches.")
@@ -261,10 +375,17 @@ story.append(PageBreak())
 # ------------------------------------------------------------------ 5 results
 P("5. Results", H1)
 P("5.1 Discharge at unseen stations", H2)
-table([["Model (140 stations of domain C, test 2024-2026)", "NSE, median"],
-       ["Day-of-year climatology", "0.07"], ["Persistence, 1 / 3 / 7 days", "0.72 / 0.38 / 0.14"],
-       ["A. Regional model, station not in the training", "0.70"], ["B. Local calibration", "0.81"], ["B + last measurement (1 day old)", "0.86"],
-       ["F. LSTM ensemble (reference LightGBM of the same run 0.684)", "0.692"], ["F blended with A at 30 %", "0.705"]], [11 * cm, 5 * cm])
+P("Each line of the table is a way of estimating the discharge of the same 140 stations over 2024-2026; the lines differ in how much of the station's own data they use. "
+  "<b>Climatology</b> gives, for each calendar day, the mean of the same day over the past years. <b>Persistence</b> says that the discharge in 1, 3 or 7 days equals the last measurement; it needs a measurement and is the benchmark of a forecast. "
+  "A model is useful where it beats these two lines. NSE is 1 for a perfect model and 0 for a model no better than the long-term mean.")
+table([["Line", "What it is", "Uses data of the station?", "NSE, median"],
+       ["Day-of-year climatology", "mean of the calendar day over the past years", "its history", "0.07"],
+       ["Persistence, 1 / 3 / 7 days", "the last measurement, kept constant", "the last measurement", "0.72 / 0.38 / 0.14"],
+       ["A. Regional model", "the model at a place without a gauge: the station is not in the training", "none", "0.70"],
+       ["B. Local calibration", "A corrected with the history of the station (hindcast)", "its history", "0.81"],
+       ["B + last measurement", "B and the measurement of the day before, fading with 0.8 per day (hindcast)", "history and last measurement", "0.86"],
+       ["F. LSTM ensemble", "neural network instead of trees (reference LightGBM of the same run: 0.684)", "none", "0.692"],
+       ["F blended with A at 30 %", "70 % A and 30 % LSTM", "none", "0.705"]], [3.6 * cm, 6.6 * cm, 3.4 * cm, 3.4 * cm])
 P("Regional discharge in ungauged basins is in the range of published values for large-sample studies (median NSE 0.69 for the LSTM in 531 US basins, Kratzert et al., 2019); the catchments, periods and designs differ, so the comparison gives orders of magnitude and no ranking. "
   "Errors on extremes are about 31 % for the annual maximum and 29 % for the low flow (5 % quantile).")
 fig("regional_v3_cv.png", "Spatial cross-validation of the regional discharge model (earlier version v3; production v5 scores 0.70 on the test set).", maxh=6.5 * cm)
@@ -275,15 +396,21 @@ P(f"{R('report_river_calval')} shows four stations of the cross-validation (glac
 fig("report_river_calval.png", "Hydrographs (2020-2022, left) and quantile-quantile plots of daily discharge (all years, right) at four stations of domain C. Black: observed; orange: regional model for a station not used in training; green: after local calibration.", maxh=14 * cm)
 fig("report_river_scores.png", "Distribution of the scores of the 140 stations of domain C: NSE, NSE of the logarithm (low flows) and error of the mean flow, for the regional model (orange) and after local calibration (green).", maxh=5.5 * cm)
 P("5.2 Water temperature", H2)
-table([["River temperature, 67 stations, test", "RMSE (deg C)"], ["Day-of-year climatology", "1.79"], ["Persistence, 1 day / 7 days", "0.62 / 1.51"],
-       ["C. Regional model at unseen stations (median station)", "1.52 (1.15)"], ["Version for all reaches (national descriptors)", "1.66"], ["Local calibration", "0.83"], ["Local calibration and last measurement", "0.51"]], [11 * cm, 5 * cm])
+P("Same reading for temperature, with the root mean square error (RMSE, in deg C; lower is better). Persistence needs yesterday's measurement; the regional model needs none.")
+table([["Line", "What it is", "Uses data of the station?", "RMSE (deg C)"],
+       ["Day-of-year climatology", "mean of the calendar day over the past years", "its history", "1.79"],
+       ["Persistence, 1 day / 7 days", "the last measurement, kept constant", "the last measurement", "0.62 / 1.51"],
+       ["C. Regional model at unseen stations", "the model at a place without a gauge (median station in brackets)", "none", "1.52 (1.15)"],
+       ["C, version for all reaches", "same without discharge, hydropower and karst, which are not known everywhere", "none", "1.66"],
+       ["C + local calibration", "C corrected with the history of the station", "its history", "0.83"],
+       ["C + local calibration and last measurement", "and the measurement of the day before", "history and last measurement", "0.51"]], [4.2 * cm, 6 * cm, 3.4 * cm, 3.4 * cm])
 P("Published values are 0.55 deg C for tree and neural models trained at the same station (Feigl et al., 2021), 0.69 deg C for an LSTM at data-rich US basins (Rahmani et al., 2021) and 1.15 to 1.47 deg C for a Swiss deep-learning forecast at unseen stations (Padrón et al., 2025). "
   "Our regional value is comparable to the latter. In summer (June to August) the regional error is 2.1 deg C; calibration reduces it to 0.9 deg C.")
 P(f"{R('river_temperature_cv')} shows the spatial cross-validation of the temperature model (version with discharge as an input, used to compare descriptor sets): predicted against observed temperature at stations left out of the training, and the distribution of the station errors. The dashboard shows the same comparison for the final model (Figure {ORDER.index('report_dash_temperature') + 1}).")
 fig("river_temperature_cv.png", "Spatial cross-validation of the temperature model with discharge as an input (version used for the comparison of descriptor sets).", maxh=5.5 * cm)
 P("5.3 Lakes", H2)
-fig("lake_balance_skill.png", "Water balance of the lakes: inflow computed from level and outflow compared with gauged tributaries plus model A (weekly).", maxh=7 * cm)
-P(f"{R('lake_balance_skill')} compares, for ten lakes, the inflow computed from the water balance (measured level and outflow, rain and evaporation) with the sum of the gauged tributaries and the model A flow of the ungauged remainder (weekly). "
+fig("lake_balance_zoom.png", "Weekly inflow to ten lakes, 2022-2026: computed from the water balance (blue) and gauged tributaries plus model A (orange). The NSE is for the whole record 1999-2026.", maxh=19 * cm)
+P(f"{R('lake_balance_zoom')} compares, for ten lakes, the inflow computed from the water balance (measured level and outflow, rain and evaporation) with the sum of the gauged tributaries and the model A flow of the ungauged remainder (weekly). "
   "Weekly NSE is 0.71 to 0.96 (median 0.92); the mean inflow differs by -12 % to +5 % (Lake Zurich -12 %, Lake Thun -11 %: the ungauged part of these basins is underestimated). The Lake Geneva balance was the first test (NSE 0.87); for lakes without an outflow gauge the outflow is reconstructed from the balance.")
 P(f"The second lake test is the outflow rule used by the mitigation module ({R('lake_policy_model')}): outflow predicted from level, season and level trend, with five-fold cross-validation by year (1985-2026). "
   "NSE is 0.83 to 0.96 for six of the lakes, 0.74 for Lake Biel and only 0.56 for Lake Geneva, where the level alone says little about the outflow. "
@@ -360,8 +487,10 @@ fig("lake_learning_noq.png", "Level error of the lake forecast against lead time
 fig("national_forecast_2026122400.png", "National forecast of the 24 December 2026 run: 5-day maximum of the p90 (left) and of the highest member (right) over the 99th percentile of the simulated daily flow 1999-2025, natural flow of 9,129 catchments.", maxh=7 * cm)
 P("<b>Search for a better regional model (v6).</b> The v5 protocol keeps every third day, which drops two thirds of the flood days. Variants with all days above the station's 90th percentile, a weight on the 99th percentile, bigger trees, a quantile objective and six random hyperparameter sets were compared on the development years (spatial blocks, 1999-2023). Bigger trees with all flood days were the best (NSE 0.758 against 0.738; error of the annual maximum -5.0 % against -8.4 %; log NSE unchanged); a weight on extremes reduced the peak error to -2.3 % but lowered log NSE (0.752 against 0.780) and the lower quartile of NSE (0.475 against 0.542); the quantile objective failed (NSE 0.60). On the test years (6 blocks, opened once for the base and for the chosen variant) the gain is small: NSE 0.693 against 0.698, KGE 0.672 against 0.643, volume error 12.5 % against 14.6 %, error of the annual maximum -11.0 % against -16.7 %, share of years within 25 % 0.42 against 0.40. The variant is not adopted: the gains are within the block-to-block noise, and replacing v5 would need the whole chain to be recomputed.")
 P("5.10 Peak correction and flood alerts", H2)
-P("The tree model underestimates the largest flows. A tail ratio r(p) is computed for each station from the development years (1999-2023): the ratio of the observed to the model quantile at probabilities from 0.80 to 0.999 (1 below 0.85, bounded 0.5 to 4). "
-  "The model value is multiplied by r at its own probability. For the annual maximum, the median error falls from -19 % without correction to -9 % with the station ratio and -11 % with a ratio pooled over the other stations (leave-station-out); "
+P("The tree model underestimates the largest flows. For each station, a tail ratio is computed from the development years (1999-2023) as the ratio of the observed to the model quantile, and each model value is multiplied by the ratio at its own probability:")
+eq(r"r(p)=\frac{Q^{\mathrm{obs}}_p}{Q^{\mathrm{mod}}_p}\ \ (0.5\leq r\leq 4,\ r=1\ \mathrm{below}\ p=0.85),\qquad Q_{\mathrm{corr}}=Q_{\mathrm{mod}}\cdot r(p)",
+   "p runs from 0.80 to 0.999. Details of the choice of the bounds and the results follow.")
+P(  "With this correction, for the annual maximum, the median error falls from -19 % without correction to -9 % with the station ratio and -11 % with a ratio pooled over the other stations (leave-station-out); "
   "the share of years within 25 % rises from 0.51 to 0.63 (station) and 0.56 (pooled). The test period gives the same picture. The correction removes about half of the bias but not the scatter.")
 fig("extremes_correction.png", "Error of the annual maximum without and with the tail correction: development (leave one year out) and test 2024-2026.", maxh=6 * cm)
 table([["Flood level, test 2024-26 (calibrated model)", "Events", "Hit rate", "False alarms / alerts", "Median peak error, no correction", "With correction"],
@@ -412,18 +541,104 @@ fig("lake_limits_compliance.png", "Level of the lakes (5, 50 and 95 % by day of 
 
 P("5.12 Inflows of the lakes: names, measurements and checks", H2)
 P("The rivers that reach a lake were listed from the outlet points of the BAFU catchments (layer Gebietsauslass of the BAFU catchment data) lying within 60 m of the polygon of a lake of at least 1 km<super>2</super> (src/lake_inflows.py). "
-  "This gives 843 outlets into 58 lakes; 838 remain after removing five duplicates (four catchments nested in another inflow of the same lake, and the Aare at Grimselsee counted twice). The river name comes from the BAFU table, or from the receiving river reach when the table has none; 395 of the 838 small catchments remain unnamed. "
+  "Outlets between 60 m and 1 km from a lake are also kept when the catchment (at least 5 km<super>2</super>) does not contain the lake, because the BAFU river network stops before the lake for rivers that cross a town: La Morges (32 km<super>2</super>) ends 593 m from the polygon of Lake Geneva and was missed by the first version. This gives 946 outlets into 57 lakes; 858 remain after removing 88 duplicates (catchments nested in another inflow of the same lake, outlets of the same river with the same area, of which the one nearest to the lake is kept, and the Aare at Grimselsee counted twice). Two rivers that the distance rule took for inflows were removed after a check: the Sihl, which joins the Limmat below the outlet of Lake Zurich, and the Alp, whose entry into the Sihlsee is not confirmed. Three inflows of more than 30 km<super>2</super> were added by the wider rule: La Morges (Lake Geneva), Le Seyon (Lake Neuchatel) and the Verzasca (Lago di Vogorno). The river name comes from the BAFU table, or from the receiving river reach when the table has none; 403 of the 858 small catchments remain unnamed. "
   "A first version of this list, built from catchments nested in the lake catchment, was wrong for several lakes (for example it took a catchment of 5,239 km<super>2</super> as a tributary of Lake Geneva) and was replaced. "
   "An inflow counts as measured when a BAFU station lies on its catchment or on nested catchments covering at least 50 % of its area; 'partial' means 20 to 50 %. Water temperature is counted only for stations with a non-empty record. "
-  "Of the 838 inflows, 794 have no discharge station and 812 no temperature station; all 188 larger than 10 km<super>2</super> have a modeled discharge and temperature in the national run.")
-P("The 83 inflows larger than 30 km<super>2</super> (31 lakes) were reviewed systematically (src/lake_inflows_review.py, one row each in data/Level2/lake_inflows/lake_inflows_review_2026-12-25.csv): stations with the same river name, stations nested in the catchment and the share of the area they cover (as a union, so that nested stations are not counted twice), "
-  "modeled runoff (327 to 2,670 mm/yr, median 991: plausible everywhere), the lakes inside the catchment and other lakes at the outlet. Discharge is measured at 43 of the 83, partial at 3 (Canal de la Broye, Canal de la Thielle, L'Orbe) and absent at 37; temperature is measured at 26. "
-  "For the 69 inflows of natural lakes the figures are 36 measured, 3 partial, 30 absent and 24 with temperature; the other 14 belong to reservoirs (Wohlensee, Klingnauer Stausee, Schiffenensee, Grimselsee, Lac de Gruyere, Sihlsee, Kloentaler See, Lai da Marmorera, Mauvoisin and the Rhone reservoir below Geneva), a classification made by hand from the lake names. "
-  "The largest inflows without a station are La Jogne (179 km<super>2</super>), Canal Stockalper (92), Waegitaler Aa (90), L'Arnon (90), La Versoix (89) and the Jona (78). "
+  "Of the 858 inflows, 812 have no discharge station and 832 no temperature station. Of the 156 larger than 10 km<super>2</super>, 110 have no discharge station and 130 no temperature station; all of them have a modeled discharge and temperature in the national run.")
+P("The 86 inflows larger than 30 km<super>2</super> (31 lakes) were reviewed systematically (src/lake_inflows_review.py, one row each in data/Level2/lake_inflows/lake_inflows_review_2026-12-25.csv): stations with the same river name, stations nested in the catchment and the share of the area they cover (as a union, so that nested stations are not counted twice), "
+  "modeled runoff (327 to 2,670 mm/yr, median 990: plausible everywhere), the lakes inside the catchment and other lakes at the outlet. Discharge is measured at 45 of the 86, partial at 3 (Canal de la Broye, Canal de la Thielle, L'Orbe) and absent at 38; temperature is measured at 26. "
+  "For the 71 inflows of natural lakes the figures are 37 measured, 3 partial, 31 absent and 24 with temperature; the other 15 belong to reservoirs (Lago di Vogorno, Wohlensee, Klingnauer Stausee, Schiffenensee, Grimselsee, Lac de Gruyere, Sihlsee, Kloentaler See, Lai da Marmorera, Mauvoisin and the Rhone reservoir below Geneva), a classification made by hand from the lake names. "
+  "The largest inflows without a station are La Jogne (179 km<super>2</super>), Canal Stockalper (92), Waegitaler Aa (90), L'Arnon (90), Dreiwaesserkanal (89), La Versoix (89) and the Jona (78). "
   "Two catchments (87 km<super>2</super> at Zuerichsee and 33 km<super>2</super> at Lago Maggiore) have no name in the BAFU table and two lake polygons have no usable name (one is the Alpnachersee); these were not guessed. "
   "The maps (eight figures, figures/lake_inflows_review_01 to 08.png, 31 lakes) were all looked at; this led to the correction of the panels of the Alpnachersee and of the Rhone reservoir, whose polygons have no usable name in the BAFU table, and of overlapping labels. The river code of the two unnamed catchments has no name on any reach in the BAFU data, so they were left unnamed; the Rhone reservoir below Geneva (Verbois or Chevres) is not confirmed. "
   "A station on an inflow does not mean that its record represents the whole inflow; the quality of the series was not examined here.")
 fig("lake_inflows_review_01.png", "Inflows larger than 30 km2 of Lake Geneva, Bodensee, Lago Maggiore and Lake Neuchatel. Green: discharge and temperature measured; orange: discharge only; yellow: station on 20 to 50 % of the catchment; red: no measurement.", maxh=11 * cm)
+_RV = pd.read_csv(ROOT / "data/Level2/lake_inflows/lake_inflows_review_2026-12-25.csv")
+P("<b>Where discharge and temperature are predicted at an inflow without a station.</b> The national models give one series per BAFU catchment, valid at the <b>outlet of the catchment</b>, that is the downstream end of the reach, where the river leaves its basin (for an inflow, just above the lake). "
+  "The coordinates of that point are in the table below (WGS84; the Swiss coordinates CH1903+/LV95 are in data/Level2/lake_inflows/lake_inflows_review_2026-12-25.csv). "
+  "The same point is given for all 9,129 catchments of the national run in data/Level2/national/catchment_outlets_2026-12-25.csv (src/catchment_outlets.py); 98 catchments have no outlet point in the BAFU layer. "
+  "Water temperature is predicted at the same point by the national version of model C, which has no discharge input. The values are the natural flow of model A and have no calibration, because there is no station.")
+_rows = [["Lake", "Inflow", "Area (km2)", "Latitude N", "Longitude E", "Modeled mean flow (m3/s)", "T measured"]]
+for _, r_ in _RV[_RV.q_status == "none"].sort_values(["lake", "area_km2"], ascending=[True, False]).iterrows():
+    _rows.append([r_.lake, r_.river, f"{r_.area_km2:.0f}", f"{r_.lat:.4f}", f"{r_.lon:.4f}", f"{r_.model_q_mean_m3s:.2f}", "yes" if isinstance(r_.wt_station, str) else "no"])
+table(_rows, [3.2 * cm, 3.4 * cm, 1.6 * cm, 2.0 * cm, 2.0 * cm, 2.6 * cm, 1.8 * cm])
+P("Table: the inflows larger than 30 km<super>2</super> without a discharge station, with the point where the discharge and the temperature of the national models are given.", CAP)
+
+P("5.13 Deficit of the lakes from the gauged inflows", H2)
+_D = pd.read_csv(ROOT / "data/Level2/lake_inflows/lake_inflow_deficit_2026-12-25.csv")
+P("To size a storage against drought, the model must not be the only source: the deficit of the model is wrong by a factor 0.4 to 1.7 depending on the year (section 6). The deficit was therefore computed from <b>measurements only</b> (src/lake_inflow_deficit.py). "
+  "For each natural lake the inflows larger than 30 km<super>2</super> with a gauge on their own catchment are summed day by day (days when all are observed). The low-flow threshold is the Q347 of this sum over 2000-2026 (the flow exceeded 347 days a year), "
+  "and the deficit of a hydrological year y (1 October to 30 September) is the volume that is missing below the threshold (equation below). The result is a lower bound of the inflow deficit: the inflows without a gauge are not in it, and the share of the inflow area that is gauged is given for each lake.")
+eq(r"V_y=86400\sum_{t\in y}\max\left(0,\ Q_{347}-Q(t)\right),\qquad Q(t)=\sum_{i\ \mathrm{gauged}}Q_i(t)",
+   "V_y is the deficit of the year y in m3 (shown in Mm3 below), Q_347 the flow exceeded 347 days a year by the sum Q(t) of the gauged inflows Q_i.")
+_rows = [["Lake", "Gauged inflows / all", "Gauged area", "Q347 (m3/s)", "Median deficit (Mm3)", "Worst year (Mm3)"]]
+for _, r_ in _D.dropna(subset=["deficit_max_Mm3"]).sort_values("deficit_max_Mm3", ascending=False).iterrows():
+    _rows.append([r_.lake, f"{int(r_.n_gauged)} / {int(r_.n_inflows)}", f"{100 * r_.area_share:.0f} %", f"{r_.q347_m3s:.1f}", f"{r_.deficit_median_Mm3:.2f}", f"{r_.deficit_max_Mm3:.1f} ({int(r_.worst_year)})"])
+table(_rows, [4.2 * cm, 2.8 * cm, 2.2 * cm, 2.4 * cm, 2.9 * cm, 2.5 * cm])
+_none = ", ".join(_D[_D.n_gauged == 0].lake)
+P("The worst year is 2006 for eight of the sixteen lakes, 2026 for the smaller lakes of the Plateau (Hallwil, Zug, Murten, Neuchatel) and 2025 for Lake Thun. Lake Geneva has a deficit in 96 % of the years, most lakes in half to two thirds. "
+  f"No figure is possible from gauges for {_none}, which have no gauged inflow larger than 30 km<super>2</super>. <b>Limits.</b> Lake Neuchatel has gauges on four of eleven inflows (50 % of the area), so its figure is the least complete. "
+  "The chains Bodensee Obersee and Untersee, and Neuchatel and Biel, are not independent (the lower lake receives the regulated outflow of the upper one), and their deficits must not be added. "
+  "The deficits are volumes of inflow: they are not yet compared with evaporation, withdrawals or the residual flow required downstream, which is the comparison needed to size a storage (section 10).")
+fig("lake_inflow_deficit.png", "Deficit of the gauged inflows below Q347 for the natural lakes (left; worst year and median year, logarithmic axis) and share of the inflow area larger than 30 km2 that is gauged (right).", maxh=11 * cm)
+
+P("5.14 New stations of the Canton of Vaud", H2)
+P("The hydrological watch of the Canton of Vaud (www.vhv.ch, DGE-DIRNA-EAU) publishes validated daily discharge and water temperature of stations that are not in the BAFU network. "
+  "Access was approved for this sandbox on 25 December 2026. The 28 non-BAFU stations with an export were downloaded (src/download_vhv.py, data/Level0/vhv_vaud): 26 have discharge (479 station-years) and 17 have temperature, many from 1993 or 2007 to the end of 2025. "
+  "The site marks its data as having no public standing and gives no licence, so the terms of reuse must be confirmed with the provider before any redistribution. "
+  "<b>Matching to the BAFU catchments.</b> The station sheets (PDF, src/download_vhv_sheets.py) give the exact coordinates and the catchment area. A station is used only if a BAFU catchment of the national run contains it and has an area within 25 % of the sheet; "
+  "catchments smaller than 5 km<super>2</super> are left out, as in the rest of the project, and one station is kept per catchment. Fourteen stations remain (ARB, ARN, AVV, BOI, BRS, BUR, CHA, CHB, EAS, FAV, GR5, MOR, NOC, TAL); "
+  "the Grenet 6 station was removed by hand because only the catchment of another river had a similar area. The observed flow is rescaled by the area ratio so that the specific discharge is kept.")
+P("<b>Test.</b> The stations were first used as a blind test of the existing models: median NSE 0.73 for discharge and RMSE 1.1 deg C for temperature at the reliably matched stations, the same level as at the BAFU test stations. "
+  "They were then added to the training data of model A and of the national model C and the spatial test was repeated (src/vhv_retrain.py, vhv_retrain_wt.py). "
+  "The Vaud stations were held out in seven random folds of two, so that every score is for a station never seen; the BAFU stations were always in the training set. "
+  "This corresponds to an ungauged outlet in a region where gauged neighbours were added.")
+table([["Median over the Vaud stations", "BAFU stations only", "With the other Vaud stations"],
+       ["Discharge NSE (14 stations)", "0.74", "0.75 (better at 6 of 14)"],
+       ["Discharge NSE of log flow (low flows)", "0.75", "0.80 (better at 11 of 14)"],
+       ["Volume error (median of the absolute value)", "19 %", "19 %"],
+       ["Temperature RMSE, deg C (13 stations)", "1.65", "1.49 (better at 9 of 13); in June to August 2.19 to 1.81"],
+       ["Check on the 140 BAFU stations (NSE, spatial blocks)", "0.741", "0.739 (no loss)"]], [7 * cm, 3.6 * cm, 6.4 * cm])
+fig("vhv_retrain.png", "Vaud stations held out in folds: discharge NSE, NSE of the log flow and temperature RMSE, model trained on BAFU stations only (horizontal axis) and with the other Vaud stations added (vertical axis).", maxh=7 * cm)
+P("The gain is small and not uniform. The NSE of discharge hardly changes (0.74 to 0.75) and improves at only six of fourteen stations; the gain is clearer for low flows (NSE of the log flow 0.75 to 0.80) and for temperature (RMSE 1.65 to 1.49 deg C, and 0.4 deg C in summer). "
+  "The two weakest cases do not improve: Chamberonne (CHB), whose flow is underestimated by about 40 % in both versions (its BAFU catchment is shared with other small streams of the Lausanne region, which may explain part of it), and Nozon (NOC), whose flow is overestimated by 45 % in both versions. "
+  "Adding the stations does no harm elsewhere (median NSE of the 140 BAFU stations 0.741 against 0.739). With 14 stations out of 154 the effect cannot be large, but the stations lie in a region of the Plateau that had few gauges. "
+  "The models retrained with the Vaud stations are saved as regional_v5_vhv.txt and river_temp_v3n_vhv.txt; <b>the national maps, the lake balance and the dashboard still use the previous models</b>.")
+P("<b>National run with the retrained models</b> (data/Level2/national/q_sim_v6.npy and wt_v4n.npy, new files; the previous ones are kept). Over the 9,129 catchments the mean flow changes by -0.4 % at the median (5th to 95th percentile -10 % to +7 %), and by more than 10 % for 670 catchments, "
+  "also far from Vaud (for example +19 % on the Lombach into Lake Thun and +14 % on the Aach at Arbon): a model that is refit with more data moves everywhere, and the held-out tests only cover the Vaud stations. "
+  "In the Vaud and Fribourg region the median absolute change is 3.8 %. For the ungauged inflows to Lake Geneva larger than 30 km2 the changes are small (-0.5 % to +4 %) except the two Vaud streams that are now in the training set (La Morges -19 %, Le Boiron -12 %); these two are no longer a blind test. "
+  "The weekly water balance of the ten lakes with a measured outflow is not improved (median NSE 0.92 before, 0.92 after; four lakes lose 0.01, none gains; Lake Geneva bias 1.6 % to 0.5 %). "
+  "The summer temperature (July and August) changes by -1.9 to +1.4 deg C (5th to 95th percentile) and by more than 0.5 deg C on average over the year for 1,265 catchments, a larger and less certain change than the test gain of 0.16 deg C. "
+  "<b>The dashboard was therefore not switched.</b> The retrained models are an option for the Vaud region; a national switch needs a decision (section 10).")
+
+P("5.15 Drought volume: inflow deficit, evaporation, residual outflow and storage", H2)
+_V = pd.read_csv(ROOT / "data/Level2/lake_inflows/lake_drought_volume_2026-12-25.csv")
+P("Four terms are compared for the nine natural lakes that have both a measured outflow and gauged inflows (src/lake_drought_volume.py, years 2000 to 2026). "
+  "(1) The <b>deficit of the gauged inflows</b> below their Q347 (section 5.13, hydrological year, lower bound). (2) The <b>evaporation</b> from the lake surface from May to November (Simstrat bulk formula, MeteoSwiss data). "
+  "(3) The <b>reference residual outflow</b> Qmin, which is not a legal value: it is the Q347 of the observed outflow of the lake (30 m3/s for Lake Zurich, the value held into the Limmat). "
+  "(4) The <b>storage needed</b> to hold Qmin from May to November, from the lake balance (largest rise of the cumulative deficit, section 7), and the stock between the level of 1 May and the low-water limit of the BAFU fact sheet, where one exists. "
+  "<b>Withdrawals</b> (drinking water, irrigation, cooling) are not available as data and are not in any of the terms.")
+_rows = [["Lake", "Qmin (m3/s)", "Evaporation May-Nov, median (Mm3)", "Storage needed, worst year (Mm3)", "Gauged inflow deficit, same year (Mm3)", "Stock above low-water limit (Mm3)"]]
+for _, r_ in _V.iterrows():
+    _rows.append([r_.lake, f"{r_.Qmin_m3s:.0f}", f"{r_.evap_median_Mm3:.0f}", f"{r_.need_worst_Mm3:.0f} ({int(r_.worst_year)})", f"{r_.inflow_deficit_worst_year_Mm3:.1f}", "-" if pd.isna(r_.stock_above_low_Mm3) else f"{r_.stock_above_low_Mm3:.0f}"])
+table(_rows, [3.4 * cm, 1.8 * cm, 3 * cm, 3.2 * cm, 3.2 * cm, 2.8 * cm])
+fig("lake_drought_volume.png", "Four terms of the drought volume in the year of the largest storage need of each lake (logarithmic axis above 1 Mm3).", maxh=8 * cm)
+P("Three findings. <b>First</b>, evaporation is of the same order as, or larger than, the storage needed: 265 Mm3 on Lake Geneva from May to November against 12 Mm3 needed, 72 Mm3 against 61 Mm3 on Lake Zurich in 2026. Evaporation is already in the balance, so the storage is small only because the inflow compensates for it in most years. "
+  "<b>Second</b>, the storage needed does not follow the measured inflow deficit. The correlation over the years is high only for the small lakes without a large regulated outflow (Zug 0.7, Lugano 0.8) and close to zero for the others (Zurich, Walen, Thun, Brienz, Biel): in a regulated lake the need depends on how much the outflow exceeds Qmin, that is on the operation, more than on the dry inflow. "
+  "The inflow deficit of section 5.13 is therefore not a substitute for the balance, and the two must be read together. "
+  "<b>Third</b>, in 2026 the storage needed on Lake Zurich (61 Mm3) exceeds the median stock above the low-water limit (44 Mm3) by 17 Mm3; Lake Biel in 2018 needs 64 Mm3 for a median stock of 32 Mm3, but its Qmin of 108 m3/s is a statistical value of the outflow, not a requirement, and the result must not be read as a shortage. "
+  "The legal residual flows downstream of each lake, the withdrawals and the permitted level range are needed to turn these volumes into a storage target (section 10).")
+
+P("5.16 Short checks", H2)
+P("<b>Temperature plateau of La Morges.</b> The modeled summer maximum of La Morges stays at 19.95 to 19.97 deg C in 2025 and 2026. This is not a hard cap: the national model gives values up to 26.4 deg C elsewhere, and the top values at La Morges are all different. "
+  "It is the usual shrinkage of a tree model towards the mean. In the spatial test the 99.9th percentile of the predictions is 25.0 deg C against 26.0 deg C observed, and in July and August the 95th percentile is too low by 1.2 to 1.3 deg C at the stations that are warmer than 18 deg C, and too high by 1 to 3 deg C at the cold ones. "
+  "The measured annual maximum of La Morges was 19.3 to 23.0 deg C in 2008 to 2021, so the model is probably about 1 deg C low at the peak of a warm summer. No correction was made.")
+P("<b>The two unnamed inflows.</b> Zurich (catchment 161932, 87 km2) and Maggiore (190316, 33 km2) have no river name in the BAFU data (codes CH0135660000 and CH0110240000) and their outlets touch the lake. "
+  "From the coordinates, the first is at Schmerikon next to the Linth canal and the Aabach, and the second on the Gambarogno shore east of Locarno; they look like residual catchments of several small streams rather than one river, but this is an inference and was not confirmed. "
+  "The name of the Rhone reservoir is still open.")
+P("<b>Forecast skill by lead time.</b> The archive holds three ICON runs (23 to 25 December 2026) and the observations end on 24 December, so only two forecast days can be scored (src/forecast_skill_by_lead.py, 140 stations). "
+  "The median absolute relative error of the control is 11 % on the first day and 21 % on the second. The band between the 10th and 90th percentiles of the ensemble contains the observation in only 3 % and 1 % of the cases, whereas 80 % is expected: "
+  "on the first day the three values are identical (the member spread is zero), and the band is too narrow also on the second day. With two days from two runs this is an alert, not a result; the script must be rerun when the archive has several weeks, and the spread of the first days should then be examined.")
 
 # ------------------------------------------------------------------ 6 validation
 P("6. Validation, and how different systems are modeled", H1)
@@ -610,6 +825,9 @@ story.append(PageBreak())
 # ------------------------------------------------------------------ 10 next steps
 P("10. Next steps", H1)
 table([["Step", "Why", "Effort"],
+       ["Tributary information for every lake: name the two unnamed inflows (Zuerichsee 87 km2, Lago Maggiore 33 km2), confirm the Rhone reservoir, and add gauges or temperature series on the 38 inflows larger than 30 km2 without discharge", "First step of the ALPWATERS aim (section 1); the list is in data/Level2/lake_inflows/", "medium: another source of names; gauges need the cantons"],
+       ["Compare the lake deficits of section 5.13 with evaporation, withdrawals and the residual flow required downstream", "Gives the volume to store against drought (goal 2)", "medium"],
+       ["Test the band temperature from ICON against the lapse rate (review comment, section 2)", "Removes the fixed gradient of 6.5 K per km where it fails", "low, once weeks of ICON are archived"],
        ["Run the daily job for several weeks and score the forecasts by lead time against persistence", "The forecast runs but is unscored; this decides whether the 7 to 21 day manoeuvres are usable", "low: schedule src/run_daily.py; scoring script to write"],
        ["Regulation rules from cantons and operators (Lucerne, Zurich, Geneva, Neuchatel, Thun)", "Replaces the slope dQ/dh and the fact-sheet limits by the real rules; makes mitigation realistic", "medium: needs documents and contacts"],
               ["Heat budget for water temperature, hybrid", "Needed for scenarios of temperature, such as the case without lakes", "high"],
@@ -619,7 +837,7 @@ table([["Step", "Why", "Effort"],
        ["Full uncertainty (disagreement between two model families)", "The present uncertainty has weak skill", "medium"],
        ["Complete data for December 2026; second look at precipitation undercatch in snow", "Last month of the series; bias of the grid in the Alps", "low"],
        ["Pollution propagation prototype (travel times already in model E)", "Same network, other use", "low"],
-       ["A review of this report by a hydrologist", "The report is entirely AI generated", "low"]], [6.5 * cm, 7.2 * cm, 3.3 * cm])
+       ["A second review of this report, by a hydrologist", "Review 1 (project lead, 25 December 2026) is in the revision log; no hydrologist has reviewed the interpretation", "low"]], [6.5 * cm, 7.2 * cm, 3.3 * cm])
 P("Priority", H2)
 P("The first two lines decide whether the tool is operational. Without scored forecasts, the four events are demonstrations; without the real rules, the proposals are indications. The other steps improve confidence but do not change what the tool is for.")
 
@@ -665,6 +883,6 @@ table([["Content", "File"],
        ["Figures of this report", "src/report_figures.py; figures/report_*.png"], ["This report", "src/report_pdf.py"]], [7 * cm, 10 * cm])
 
 doc = SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=2.2 * cm, rightMargin=2.2 * cm, topMargin=2 * cm, bottomMargin=2 * cm,
-                        title="WL_management report (AI generated)", author="AI assistant (Claude)")
+                        title="WL_management report, version 6 (AI generated, reviewed once)", author="AI assistant (Claude)")
 doc.build(story, onFirstPage=footer, onLaterPages=footer)
 print("wrote", OUT)

@@ -66,7 +66,8 @@ def lake_links(ids):
 
 if __name__ == "__main__":
     nolakes = "--no-lakes" in sys.argv   # counterfactual of src/no_lakes.py: same model, lake descriptors removed, only lake-fed catchments
-    model = lgb.Booster(model_file=str(ROOT / "data/Level2/models/river_temp_v3n.txt")) if nolakes else cv_and_final()
+    vhv = "--vhv" in sys.argv    # model retrained with the Vaud stations (vhv_retrain_wt.py --final); output to wt_v4n.npy, existing files untouched
+    model = lgb.Booster(model_file=str(ROOT / "data/Level2/models/river_temp_v3n_vhv.txt")) if vhv else lgb.Booster(model_file=str(ROOT / "data/Level2/models/river_temp_v3n.txt")) if nolakes else cv_and_final()
     ids = pd.read_csv(N / "ids.csv"); dates = pd.DatetimeIndex(pd.read_csv(N / "dates.csv")["date"]); sel = np.where(dates >= FROM)[0]
     rain, tabs, swe, melt, winp = (np.load(N / f"{k}.npy", mmap_mode="r") for k in ("rain", "tabs", "swe", "melt", "winp"))
     ez = pd.read_csv(ROOT / "data/Level1/catchments/ezg_all_static.csv").set_index("EZGNR")
@@ -103,5 +104,7 @@ if __name__ == "__main__":
             print(j, "/", len(ids), flush=True)
     if nolakes:
         np.save(N / "wt_v3n_nolakes.npy", Q); sys.exit(0)
+    if vhv:
+        np.save(N / "wt_v4n.npy", Q); sys.exit(0)
     np.save(N / "wt_v3n.npy", Q); pd.DataFrame({"date": dates[sel]}).to_csv(N / "wt_v3n_dates.csv", index=False)
     print("done", Q.shape)

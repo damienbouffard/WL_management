@@ -75,7 +75,9 @@ for lake, (ls, qo, keys) in LAKES.items():
             keep.append(r)
     rows_c.append(dict(lake=lake, EZGNR=best, catchment_km2=C.area / 1e6, lake_km2=area_tab.get(AREA_NAME.get(lake, lake), np.nan), stations=";".join(k.station for k in keep),
                        gauged_km2=sum(k.area for k in keep) / 1e6))
-cl = pd.DataFrame(rows_c); cl.to_csv(CAT / "lake_catchments.csv", index=False, float_format="%.2f")
+SUF = os.environ.get("WL_SUFFIX", "")   # e.g. _v6: outputs get this suffix and the shared lake_catchments.csv is not rewritten
+cl = pd.DataFrame(rows_c)
+if not SUF: cl.to_csv(CAT / "lake_catchments.csv", index=False, float_format="%.2f")
 print(cl.round(1).to_string(index=False), flush=True)
 
 # ---- rain on the lakes (RhiresD cells inside the lake polygon)
@@ -130,8 +132,8 @@ for r in cl.itertuples():
         nse = 1 - ((w.R_obs - w.R_hat) ** 2).sum() / ((w.R_obs - w.R_obs.mean()) ** 2).sum()
         skill.append(dict(lake=r.lake, weeks=len(w), R_obs_mean=w.R_obs.mean(), R_hat_mean=w.R_hat.mean(), bias_pct=100 * (w.R_hat.mean() / w.R_obs.mean() - 1), NSE_weekly=nse,
                           corr=w.corr().iloc[0, 1], E_mean=d.E_lake.mean(), P_mean=d.P_lake.mean()))
-pd.concat(out).to_csv(ROOT / "data/Level2/lake_balance_daily.csv", index=False, float_format="%.3f")
-sk = pd.DataFrame(skill); sk.round(2).to_csv(ROOT / "data/Level2/lake_balance_skill.csv", index=False)
+pd.concat(out).to_csv(ROOT / f"data/Level2/lake_balance_daily{SUF}.csv", index=False, float_format="%.3f")
+sk = pd.DataFrame(skill); sk.round(2).to_csv(ROOT / f"data/Level2/lake_balance_skill{SUF}.csv", index=False)
 print(sk.round(2).to_string(index=False))
 fig, axs = plt.subplots(2, 4, figsize=(16, 7))
 o = pd.concat(out)
@@ -139,4 +141,4 @@ for ax, lake in zip(axs.flat, sk.lake):
     d = o[o.lake == lake].set_index("date")[["R_obs", "R_hat"]].resample("W").mean()
     ax.plot(d.index, d.R_obs, lw=0.7, label="balance (observed)"); ax.plot(d.index, d.R_hat, lw=0.7, label="gauged + model"); ax.set_title(f"{lake} NSE {sk.set_index('lake').NSE_weekly[lake]:.2f}", fontsize=9)
 axs.flat[0].legend(fontsize=7); fig.suptitle("River inflow to the lakes, weekly (m³/s): water balance vs gauged + regional model"); fig.tight_layout()
-fig.savefig(ROOT / "figures/lake_balance_skill.png", dpi=120)
+fig.savefig(ROOT / f"figures/lake_balance_skill{SUF}.png", dpi=120)
