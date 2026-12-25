@@ -10,7 +10,7 @@ Model: LightGBM V8 of hybrid_aare_eval.features, trained on all stations with di
 The model gives natural discharge; no lakes, diversions or hydropower (see the report). Nowcast check: days after 30 Nov with the preliminary grids against BAFU.
 
 Run from the project root: python src/forecast_chain.py [YYYYMMDDHH]
-Outputs: data/Level2/forecast/forecast_{run}.csv, forecast_members_{run}.csv, data/Level2/forecast/nowcast_check_{run}.csv, figures/forecast_{run}.png
+Outputs: data/Level2/forecast/forecast_{run}.csv, forecast_members_{run}.csv, data/Level2/forecast/nowcast_check_{run}.csv, nowcast_series_{run}.csv (daily raw and calibrated discharge since 1 Dec), figures/forecast_{run}.png
 """
 import sys
 import warnings
@@ -133,6 +133,7 @@ def main(run="2026122300"):
     Qm = np.stack([cal[cal.member == m].pivot(index="date", columns="station", values="nc").reindex(index=pd.DatetimeIndex(fdays), columns=st).to_numpy() for m in sorted(members)])
     # nowcast check: days of December with the preliminary grids against BAFU: raw model, calibrated, calibrated with yesterday's measurement
     hc = cal[(cal.member == 0) & (cal.date >= "2026-12-01") & (cal.date < day0)].copy(); rows = []
+    hc[["station", "date", "pred", "cal"]].rename(columns={"pred": "q_raw", "cal": "q_cal"}).to_csv(OUTD / f"nowcast_series_{run}.csv", index=False, float_format="%.3f")   # daily series of December (preliminary grids), for the dashboard
     for s_, g in cal[cal.member == 0].groupby("station"):
         o = obs[s_].reindex(g.date).to_numpy(); r = np.log(o + g.eps.to_numpy()) - np.log(g.cal.to_numpy() + g.eps.to_numpy())
         g = g.assign(obs=o, nc1=np.maximum(np.exp(np.log(g.cal + g.eps) + RHO * pd.Series(r, index=g.index).shift(1)) - g.eps, 0))

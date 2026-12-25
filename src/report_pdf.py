@@ -1,4 +1,4 @@
-"""Builds documents/2026-12-24_report_wl_management.pdf (English, reportlab).
+"""Builds documents/2026-12-25_report_wl_management.pdf (English, reportlab).
 
 All numbers come from files of the project (data/Level2/..., documents/*.md, LOG.md); the four event sections read
 data/Level2/report/mitigation_events.json and the validation table reads data/Level2/report/validation_by_system.csv.
@@ -19,7 +19,7 @@ from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, Simpl
                                 TableStyle)
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "documents/2026-12-24_report_wl_management.pdf"
+OUT = ROOT / "documents/2026-12-25_report_wl_management.pdf"
 INK, BLUE, RED, GREY = colors.HexColor("#1d2433"), colors.HexColor("#1b6ca8"), colors.HexColor("#c0392b"), colors.HexColor("#6b7280")
 W = A4[0] - 4.4 * cm
 
@@ -37,7 +37,7 @@ NOTE = ParagraphStyle("NOTE", parent=B, fontSize=9.2, backColor=colors.HexColor(
 
 story = []
 ORDER = ["framework_models", "framework_forecast", "report_chain", "national_hydrology_maps", "regional_v3_cv", "report_river_calval", "report_river_scores", "river_temperature_cv", "lake_balance_skill",
-         "lake_policy_model", "hybrid_aare_thun", "max_rain_by_month", "hybrid_national_scenarios", "hybrid_synthesis", "lake_learning_noq", "national_forecast_2026122400", "extremes_correction", "flood_alert_tradeoff", "lake_limits_compliance", "report_events_flood", "report_events_drought", "no_lakes_discharge", "no_lakes_extremes", "no_lakes_temperature_map",
+         "lake_policy_model", "hybrid_aare_thun", "max_rain_by_month", "hybrid_national_scenarios", "hybrid_synthesis", "lake_learning_noq", "national_forecast_2026122400", "extremes_correction", "flood_alert_tradeoff", "lake_limits_compliance", "lake_inflows_review_01", "calibration_temporal", "lowflow_correction", "report_events_flood", "report_events_drought", "no_lakes_discharge", "no_lakes_extremes", "no_lakes_temperature_map",
          "hybrid_no_lakes", "report_dash_map", "report_dash_calibration", "report_dash_temperature"]
 _seen = []
 
@@ -410,6 +410,21 @@ P("<b>Zürichsee.</b> The regulation of 1977 gives the outflow as a function of 
   "The rule is better than persistence from 3 days, but not better than the learned model at any lead. The fitted outflow was not compared numerically with the lines of the chart.")
 fig("lake_limits_compliance.png", "Level of the lakes (5, 50 and 95 % by day of year, 2000-2026) and the limits of the regulation documents (red: low and upper limit; green: tolerance or target band).", maxh=8 * cm)
 
+P("5.12 Inflows of the lakes: names, measurements and checks", H2)
+P("The rivers that reach a lake were listed from the outlet points of the BAFU catchments (layer Gebietsauslass of the BAFU catchment data) lying within 60 m of the polygon of a lake of at least 1 km<super>2</super> (src/lake_inflows.py). "
+  "This gives 843 outlets into 58 lakes; 838 remain after removing five duplicates (four catchments nested in another inflow of the same lake, and the Aare at Grimselsee counted twice). The river name comes from the BAFU table, or from the receiving river reach when the table has none; 395 of the 838 small catchments remain unnamed. "
+  "A first version of this list, built from catchments nested in the lake catchment, was wrong for several lakes (for example it took a catchment of 5,239 km<super>2</super> as a tributary of Lake Geneva) and was replaced. "
+  "An inflow counts as measured when a BAFU station lies on its catchment or on nested catchments covering at least 50 % of its area; 'partial' means 20 to 50 %. Water temperature is counted only for stations with a non-empty record. "
+  "Of the 838 inflows, 794 have no discharge station and 812 no temperature station; all 188 larger than 10 km<super>2</super> have a modeled discharge and temperature in the national run.")
+P("The 83 inflows larger than 30 km<super>2</super> (31 lakes) were reviewed systematically (src/lake_inflows_review.py, one row each in data/Level2/lake_inflows/lake_inflows_review_2026-12-25.csv): stations with the same river name, stations nested in the catchment and the share of the area they cover (as a union, so that nested stations are not counted twice), "
+  "modeled runoff (327 to 2,670 mm/yr, median 991: plausible everywhere), the lakes inside the catchment and other lakes at the outlet. Discharge is measured at 43 of the 83, partial at 3 (Canal de la Broye, Canal de la Thielle, L'Orbe) and absent at 37; temperature is measured at 26. "
+  "For the 69 inflows of natural lakes the figures are 36 measured, 3 partial, 30 absent and 24 with temperature; the other 14 belong to reservoirs (Wohlensee, Klingnauer Stausee, Schiffenensee, Grimselsee, Lac de Gruyere, Sihlsee, Kloentaler See, Lai da Marmorera, Mauvoisin and the Rhone reservoir below Geneva), a classification made by hand from the lake names. "
+  "The largest inflows without a station are La Jogne (179 km<super>2</super>), Canal Stockalper (92), Waegitaler Aa (90), L'Arnon (90), La Versoix (89) and the Jona (78). "
+  "Two catchments (87 km<super>2</super> at Zuerichsee and 33 km<super>2</super> at Lago Maggiore) have no name in the BAFU table and two lake polygons have no usable name (one is the Alpnachersee); these were not guessed. "
+  "The maps (eight figures, figures/lake_inflows_review_01 to 08.png, 31 lakes) were all looked at; this led to the correction of the panels of the Alpnachersee and of the Rhone reservoir, whose polygons have no usable name in the BAFU table, and of overlapping labels. The river code of the two unnamed catchments has no name on any reach in the BAFU data, so they were left unnamed; the Rhone reservoir below Geneva (Verbois or Chevres) is not confirmed. "
+  "A station on an inflow does not mean that its record represents the whole inflow; the quality of the series was not examined here.")
+fig("lake_inflows_review_01.png", "Inflows larger than 30 km2 of Lake Geneva, Bodensee, Lago Maggiore and Lake Neuchatel. Green: discharge and temperature measured; orange: discharge only; yellow: station on 20 to 50 % of the catchment; red: no measurement.", maxh=11 * cm)
+
 # ------------------------------------------------------------------ 6 validation
 P("6. Validation, and how different systems are modeled", H1)
 P("Real catchments are not natural. Glaciers store water for decades, karst springs follow rain in a few days or after months, hydropower moves water between seasons and between valleys, "
@@ -436,6 +451,29 @@ P("A random forest trained to predict the model error from the spatial folds has
 P("Tests of the software", H3)
 P("The pipeline has ten automated tests (<font face='Courier'>src/tests/test_pipeline.py</font>) on station reading, ordering of thresholds, evaporation bounds, the lake balance identity, the inflow skill floor, physical national discharge, unbiased gauged catchments, river temperature, consistency of the storage tables and the protection of Level0; all pass. A browser-free test of the dashboard code (jsdom) runs the page and the four events with no error.")
 story.append(PageBreak())
+
+P("Dry years: overestimate of low flows by the regional model", H2)
+P("In July to November 2026 the regional model (A) overestimates the discharge of the held-out stations by 14 % (median of 139 stations; NSE 0.40, against 0.70 in 2024-2026 as a whole), and 62 stations have a volume error above 30 %. The local calibration (B) is better (median bias +9 %, NSE 0.68). "
+  "The autumn of 2026 was very dry (discharge from August to November at 55 % of the 1999-2025 mean for the median station), but dryness alone does not explain the error: the dry years 2003, 2018 and 2022 give biases of +4, -0.3 and +6 %. "
+  "Three tests were run (src/drought_bias_test.py, src/drought_memory_test.py; data/Level2/q_v6/). (1) The headline cross-validation keeps every year in training, so a dry year is known from the neighboring stations; leaving the test year out of training changes the July-November bias by less than 2 points (2003: 4.2 to 3.8 %, 2018: -2.1 to 0.6 %, 2022: 5.7 to 7.6 %). This is not the cause. "
+  "(2) The days below the station's own 25th percentile of the observed discharge are overestimated by 20 to 35 % in every year, including the normal year 2012, but this figure is inflated by the selection: a day is 'low' because the measurement is low, so the errors of the model on these days are mostly positive. Choosing the low days from the prediction, as one must at a site without a gauge, the bias is +5, 0, -3, +4, +10 and +13 % in 2003, 2011, 2015, 2018, 2022 and 2026 (src/lowflow_correction.py); in 2026, 62 % of the days were in the observed low class (25 % in a normal record). "
+  "(3) The observed runoff ratio of July-November 2026 (0.38) is the lowest of all years (0.46 in 2003, 0.47 in 2018, 0.57 in 2012) although the rain (488 mm) was not the lowest; it was the warmest July-November (11.1 C against 10.4 C in 2018) after a dry January-June (480 mm, among the lowest), and the model predicted a ratio of 0.42. "
+  "Adding the 180- and 365-day windows of water input and evapotranspiration reduces the 2026 bias from +10 to +4 % (test protocol), and the bias on low-flow days in the three dry years by 6 to 13 points, with a gain of 0.03 to 0.05 in NSE in these years. "
+  "The effect is nil when all days and years are pooled (development protocol, NSE 0.738 against 0.734; dry years alone 0.689 against 0.696) and slightly negative in normal years (NSE of log flow 0.72 against 0.69 in 2012). The extra windows were therefore not adopted in the production model; the local calibration is the recommended low-flow estimate. "
+  "The hybrid model has a smaller bias in 2026 (+9 %) but a lower NSE (0.35), so the physics does not remove the problem. A cause outside the model (rain undercatch in a dry year, withdrawals, soil and groundwater deficit) cannot be excluded.")
+
+P("Can the local calibration be trusted in a dry year it has not seen?", H2)
+P("The calibration (model B) was fitted on the discharge of each station up to 31 December of the year before the test year and applied to that year (src/calibration_drought_validation.py, 139 to 140 stations, July to November; dry years 2003, 2011, 2015, 2018, 2022 and 2026, normal years 2012, 2017, 2021, 2024 and 2025). "
+  "<b>Dynamics: yes.</b> The calibrated model is better than the regional model in all eleven years: in the six dry years the median NSE is 0.60 to 0.72 against 0.38 to 0.57, and the NSE of log discharge 0.64 to 0.81 against 0.38 to 0.60; the day-of-year climatology of the calibration years is far worse (negative NSE). "
+  "<b>Size of a drought: no.</b> The deficit is still wrong. (The bias on the days below the 25th percentile of the observed flow remains +9 to +30 %, but this measure is inflated by the selection on the measurement, as explained above; the deficit below is not.) "
+  "As a result the water deficit below the low-flow threshold Q347 (the quantity that sizes a drought storage, summed over the stations that have a deficit) is underestimated: the calibrated model gives 0.19 of the observed deficit in 2003, 0.34 in 2022, 0.42 in 2026, 0.54 in 2018, 0.90 in 2011 and 0.97 in 2015 (the regional model gives 0.53 to 1.29). "
+  "The relative error of the annual 7-day minimum is +3 to +18 % in the dry years. Adding a low-flow term to the calibration does not change this (ratios within 0.05). In the normal years the ratio varies from 0.37 (2025) to 3.1 (2024, when the level is biased low by 11 %), so it is not a stable correction either. "
+  "For the design of a drought storage the observed low-flow statistics must therefore be used at the gauged sites. The test covers the stations with discharge records only, and the station-year samples are not independent (the weather is shared).")
+fig("calibration_temporal.png", "Temporal validation of the local calibration, July to November (median of the stations): bias on low-flow days, NSE of log discharge, and water deficit below Q347 as a share of the observed deficit. * dry year.", maxh=7 * cm)
+P("<b>No correction factor for ungauged sites.</b> A correction of the low flows of the regional model was looked for from the catchment descriptors (area, altitude, slope, rain, land use, glacier share, hydropower, karst and rock fractions; src/lowflow_correction.py). The log of the ratio of observed to predicted discharge on the days of low predicted flow has a median of 0.02 (factor 1.02) and a standard deviation of 0.39 among the 140 stations. "
+  "A ridge regression and a random forest, fitted on the stations outside a spatial block and applied to the block, predict it with an error of 0.42 and 0.43, no better than a constant (0.39): the descriptors carry no information on it, and multiplying the low flows by the predicted factors changes the deficit ratios by less than 0.07. "
+  "At a site without a gauge, with the low-flow threshold also taken from the model, the deficit below Q347 of the regional model is 0.40, 1.36, 1.73, 0.76, 0.59 and 0.46 of the observed deficit in 2003, 2011, 2015, 2018, 2022 and 2026. The error therefore depends on the year (a factor 0.4 to 1.7) rather than on the site, and cannot be removed with a factor: the modeled deficit of an ungauged site has to be quoted as a range, here a factor of about 2.5 up or down.")
+fig("lowflow_correction.png", "Correction of the low flows of the regional model from catchment descriptors (stations of a spatial block left out): bias on the days of low predicted flow, deficit below Q347 as a share of the observed deficit, and factor predicted against observed.", maxh=7 * cm)
 
 # ------------------------------------------------------------------ 7 events
 P("7. Illustrative events: floods and droughts with proposed mitigation", H1)

@@ -26,7 +26,7 @@ from water_balance import read_station
 warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUT = ROOT / "data/Level2/dashboard_v2"; OUT.mkdir(exist_ok=True)
-START, END = pd.Timestamp("1999-01-01"), pd.Timestamp("2026-12-19")
+START, END = pd.Timestamp("1999-01-01"), pd.Timestamp("2026-12-24")
 DAYS = pd.date_range(START, END)
 N = ROOT / "data/Level2/national"
 RECENT = 150
@@ -39,6 +39,15 @@ sc = pd.read_csv(ROOT / "data/Level2/q_v5/scores.csv", dtype={"station": str}).s
 sc = sc.rename(columns={"nse": "NSE", "nse_log": "NSE_log", "kge": "KGE", "vol_bias": "volume_bias_pct"})
 QV4 = pd.read_csv(ROOT / "data/Level2/q_v5/cv_predictions.csv", dtype={"station": str}, parse_dates=["date"])
 QV4 = {k: g.set_index("date") for k, g in QV4.groupby("station")}
+# December 2026: the spatial-CV predictions end on 30 Nov (final gridded weather); the production model driven by the preliminary grids (forecast_chain.py) continues the curve
+NS = pd.read_csv(sorted((ROOT / "data/Level2/forecast").glob("nowcast_series_*.csv"))[-1], dtype={"station": str}, parse_dates=["date"]); NS = {k: g.set_index("date") for k, g in NS.groupby("station")}
+CUT = "2026-12-01"   # first day of the production-model extension (marked in the page)
+# hybrid model (physics + learned parameters), held-out stations of the four spatial blocks, to 30 Nov 2026 (src/hybrid_basins.py)
+HYB = {}
+for b in range(4):
+    hd = pd.read_csv(ROOT / f"data/Level2/hybrid/natb{b}_gd_hr_lq_go_discharge.csv", parse_dates=["date"], index_col="date")
+    for c in [c for c in hd.columns if not c.endswith("_lgb")]:
+        HYB[str(c)] = hd[c]
 # temperature: model v2 (spatial CV) and its local calibration
 wsc = pd.read_csv(ROOT / "data/Level2/wt_v3/scores.csv", dtype={"station": str}).set_index("station")
 reg = pd.read_csv(ROOT / "data/Level1/lake_regulation_table.csv").set_index("lake")
@@ -144,6 +153,9 @@ for no, d in dom.iterrows():
     in_dom = bool(d.dom_C) if "dom_C" in d else False
     mod = QV4[no].pred.reindex(DAYS) if (no in QV4 and in_dom) else None   # held-out-station prediction, not the in-sample national run
     cal = QV4[no].cal.reindex(DAYS) if (no in QV4 and in_dom) else None
+    if mod is not None and no in NS:   # from 1 Dec: production model with the preliminary grids (not held out)
+        mod = mod.combine_first(NS[no].q_raw.reindex(DAYS)[CUT:]); cal = cal.combine_first(NS[no].q_cal.reindex(DAYS)[CUT:])
+    hyb = HYB[no].reindex(DAYS) if no in HYB else None
     MODS[no] = mod
     # quality and uncertainty class
     if no in sc.index:
@@ -161,7 +173,8 @@ for no, d in dom.iterrows():
     cl = clim_doy(q.loc[:"2025"].dropna())
     recent[no] = dict(q=[r(x, 2) for x in rec.values], p10=[r(cl.loc[min(366, i), 0.1], 2) for i in rec.index.dayofyear], p50=[r(cl.loc[min(366, i), 0.5], 2) for i in rec.index.dayofyear],
                       p90=[r(cl.loc[min(366, i), 0.9], 2) for i in rec.index.dayofyear], mod=[r(x, 2) for x in mod.reindex(rec.index).values] if mod is not None else None,
-                      cal=[r(x, 2) for x in cal.reindex(rec.index).values] if cal is not None else None)
+                      cal=[r(x, 2) for x in cal.reindex(rec.index).values] if cal is not None else None,
+                      hyb=[r(x, 2) for x in hyb.reindex(rec.index).values] if hyb is not None else None, op_from=CUT)
     w = pd.DataFrame({"obs": q, "mod": mod if mod is not None else np.nan, "cal": cal if cal is not None else np.nan}).resample("W").mean()
     qq = None
     if mod is not None:

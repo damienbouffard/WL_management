@@ -52,3 +52,9 @@ BAFU hydrological data (data.bafu.admin.ch, hydrodaten.admin.ch), BAFU topograph
 - `src/lake_limits_compliance.py`: record against the limits read in the regulation documents (`data/Level1/regulation/lake_limits_2026-12-24.csv`; sources in `documents/2026-12-24_lake_regulation_sources.md`).
 - `src/leman_rule.py`: Geneva regulation as an outflow rule, compared with persistence and the learned model.
 - `src/zurich_rule.py`: outflow by date and level fitted on the record (substitute for the 1977 chart), compared with persistence and the learned model.
+- `src/lake_inflows.py`: inflows of every lake (>= 1 km2) from the BAFU outlet points, with river names, measured discharge and temperature, duplicate checks (`data/Level2/lake_inflows/`).
+- `src/lake_inflows_review.py`: systematic review of the inflows larger than 30 km2 (stations, modeled runoff, lakes inside, lake type).
+- `src/lake_inflows_maps.py`: maps `figures/lake_inflows_review_01..08.png`.
+- `src/drought_bias_test.py`, `src/drought_memory_test.py`: why the regional model overestimates low flows in dry years (year-blind protocol, long-memory features); results in `data/Level2/q_v6/`.
+- `src/calibration_drought_validation.py`: calibration fitted before the test year, scored in dry and normal years (low-flow bias, deficit below Q347); outputs in `data/Level2/q_v6/`, `figures/calibration_temporal.png`.
+- `src/lowflow_correction.py`: test of a low-flow correction factor from catchment descriptors at stations left out (no skill); `figures/lowflow_correction.png`.
