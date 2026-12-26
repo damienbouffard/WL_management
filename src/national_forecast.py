@@ -67,7 +67,7 @@ def init(path):
     from calendar_features import calendar_frame
     z = np.load(path, allow_pickle=True); _G.update({k: z[k] for k in ("rain", "tabs", "swe", "melt", "winp", "Wb", "psw", "mel", "ice", "pet")}); _G["dates"] = pd.DatetimeIndex(z["dates"])
     _G["ids"] = pd.read_csv(N / "ids.csv"); _G["ez"] = pd.read_csv(ROOT / "data/Level1/catchments/ezg_all_static.csv").set_index("EZGNR")
-    _G["model"] = lgb.Booster(model_file=str(ROOT / "data/Level2/models/regional_v5.txt")); _G["feats"] = pd.read_csv(ROOT / "data/Level2/models/regional_v5_features.csv", header=None)[0].tolist()
+    _G["model"] = lgb.Booster(model_file=str(ROOT / "data/Level2/models/regional_v5_vhv_ag.txt")); _G["feats"] = pd.read_csv(ROOT / "data/Level2/models/regional_v5_vhv_ag_features.csv", header=None)[0].tolist()
     _G["HP"] = pd.read_csv(ROOT / "data/Level1/catchments/hydropower_features.csv").set_index("EZGNR"); _G["GL"] = pd.read_csv(ROOT / "data/Level1/catchments/glacier_features.csv").set_index("EZGNR")
     _G["CAL"] = calendar_frame(_G["dates"]); _G["STATIC"] = [c for c in _G["feats"] if c in _G["ez"].columns or c == "rain_mean_annual_mm"]
 

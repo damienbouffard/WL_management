@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ezg = int(sys.argv[1]); name = sys.argv[2]; slug = sys.argv[3] if len(sys.argv) > 3 else name.lower().replace(" ", "_")
 N = ROOT / "data/Level2/national"
 ids = pd.read_csv(N / "ids.csv"); col = int(np.flatnonzero(ids.EZGNR.to_numpy() == ezg)[0]); area = float(ids.area_km2.iloc[col])
-q = pd.Series(np.load(N / "q_sim_v5.npy", mmap_mode="r")[:, col], index=pd.to_datetime(pd.read_csv(N / "dates.csv")["date"]), name="Q_m3s")
+q = pd.Series(np.load(N / "q_sim_v7.npy", mmap_mode="r")[:, col], index=pd.to_datetime(pd.read_csv(N / "dates.csv")["date"]), name="Q_m3s")
 t = pd.Series(np.load(N / "wt_v3n.npy", mmap_mode="r")[:, col], index=pd.to_datetime(pd.read_csv(N / "wt_v3n_dates.csv")["date"]), name="T_degC")
 out = ROOT / "data/Level2/catchment_series"; out.mkdir(exist_ok=True)
 O = pd.read_csv(N / "catchment_outlets_2026-12-25.csv").set_index("EZGNR").loc[ezg]

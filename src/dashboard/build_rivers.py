@@ -1,7 +1,7 @@
 """Modelled discharge and temperature on every river reach (>= 30 km2 catchment) for the last RECENT days.
 
 Inputs : BAFU reaches (EZG_Gewaesser.gpkg, VorfluterAbschnitt; path of the unzipped folder as argument), national model outputs
-         q_sim_v5.npy (natural discharge, m3/s) and wt_v3n.npy (water temperature, deg C) of data/Level2/national.
+         q_sim_v7.npy (natural discharge, m3/s; model A with the Vaud and Aargau-service stations) and wt_v6n.npy (water temperature, deg C; model C with the same stations) of data/Level2/national.
 Output : data/Level2/dashboard_v2/rivers.json, one row per reach: id (EZGNR), n (name), a (km2), p (path in LV95 km), t, q, r (strings, one
          character per day: t = round(2*T) ; q = round(12*(log10 Q + 3)) ; r = anomaly of Q against the median of the same day of year 1999-2025,
          round(8*(log2 ratio + 3)) clamped to 0..48; the code point is 48 + value; '~' = no value).
@@ -30,8 +30,8 @@ if __name__ == "__main__":
     b = gpd.read_file(src / "Gesamteinzugsgebiete.gpkg", layer="bodenbedeckung", ignore_geometry=True)[["EZGNR", "Gesamtflaeche"]]
     v = v.merge(b, on="EZGNR", how="left"); v = v[v.Gesamtflaeche >= 30].copy(); v["geometry"] = v.geometry.simplify(250)
     ids = pd.read_csv(N / "ids.csv"); col = {int(e): i for i, e in enumerate(ids.EZGNR)}
-    dates = pd.DatetimeIndex(pd.read_csv(N / "dates.csv")["date"]); Q = np.load(N / "q_sim_v5.npy", mmap_mode="r")
-    T = np.load(N / "wt_v3n.npy", mmap_mode="r"); td = pd.DatetimeIndex(pd.read_csv(N / "wt_v3n_dates.csv")["date"])
+    dates = pd.DatetimeIndex(pd.read_csv(N / "dates.csv")["date"]); Q = np.load(N / "q_sim_v7.npy", mmap_mode="r")
+    T = np.load(N / "wt_v6n.npy", mmap_mode="r"); td = pd.DatetimeIndex(pd.read_csv(N / "wt_v3n_dates.csv")["date"])
     END = pd.Timestamp("2026-12-19"); days = pd.date_range(END - pd.Timedelta(days=RECENT - 1), END)
     qi = np.array([dates.get_loc(d) if d in dates else -1 for d in days]); ti = np.array([td.get_loc(d) if d in td else -1 for d in days])
     clim = (dates >= "1999-01-01") & (dates <= "2025-12-31"); doy = dates.dayofyear

@@ -3,7 +3,7 @@
 1. Gauged catchments: the natural flow of model A (national_RUN.csv) is replaced by the station chain (calibrated, last measurement; forecast_RUN.csv) where the catchment of a
    forecast station is the catchment of the national table. New columns: q_final_m3s, source ("station chain" or "model A"), and the peak-corrected maximum qp_max for the stations.
    Lakes: a catchment that contains a forecast lake keeps model A (natural flow); the routed lake outflow is in lakes_RUN.csv.
-2. Map: for every catchment the largest 5-day value of the 90th percentile of the members (p90) divided by its 99th percentile of the simulated daily flow 1999-2025 (q_sim_v5.npy).
+2. Map: for every catchment the largest 5-day value of the 90th percentile of the members (p90) divided by its 99th percentile of the simulated daily flow 1999-2025 (q_sim_v7.npy).
    Ratio >= 1: a flow that occurs on less than 1 % of days, >= 1.5: well beyond. Figure figures/national_forecast_RUN.png and table data/Level2/forecast/national_RUN_summary.csv.
 Run: python src/national_postprocess.py RUN   (after src/national_forecast.py and src/forecast_chain.py)"""
 import sys
@@ -38,7 +38,7 @@ def main(run):
     out.to_csv(OUTD / f"national_{run}_final.csv", index=False, float_format="%.3f")
     print(run, "gauged catchments replaced:", out[out.source == "station chain"].EZGNR.nunique(), "of", out.EZGNR.nunique())
     # map: p90 max over the 5 days against the 99th percentile of the simulation
-    ids = pd.read_csv(ROOT / "data/Level2/national/ids.csv"); sim = np.load(ROOT / "data/Level2/national/q_sim_v5.npy", mmap_mode="r"); dts = pd.read_csv(ROOT / "data/Level2/national/dates.csv", parse_dates=[0]).iloc[:, 0]
+    ids = pd.read_csv(ROOT / "data/Level2/national/ids.csv"); sim = np.load(ROOT / "data/Level2/national/q_sim_v7.npy", mmap_mode="r"); dts = pd.read_csv(ROOT / "data/Level2/national/dates.csv", parse_dates=[0]).iloc[:, 0]
     keep = (dts >= "1999-01-01") & (dts <= "2025-12-31"); q99 = pd.Series(np.nanpercentile(np.asarray(sim)[keep.to_numpy()], 99, axis=0), index=ids.EZGNR.to_numpy())
     p90 = out[out.scenario == "p90"].groupby("EZGNR").q_final_m3s.max(); mx = out[out.scenario == "max"].groupby("EZGNR").q_final_m3s.max()
     r = pd.DataFrame({"p90_max_m3s": p90, "max_m3s": mx, "q99_m3s": q99.reindex(p90.index)}); r["ratio_p90"] = r.p90_max_m3s / r.q99_m3s; r["ratio_max"] = r.max_m3s / r.q99_m3s

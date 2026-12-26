@@ -67,4 +67,5 @@ BAFU hydrological data (data.bafu.admin.ch, hydrodaten.admin.ch), BAFU topograph
 - `src/download_vhv.py`: validated daily Q and T of the cantonal stations of the Veille Hydrologique Vaud (https://www.vhv.ch) into `data/Level0/vhv_vaud/`.
 - `src/vhv_stations_eval.py`: matching of these stations to BAFU catchments and blind test of models A and C.
 
+- `src/download_ag.py`, `src/ag_import.py`: Q and T (10 min, then daily) of the Aargau-service stations (AG, ZH, LU, BE) into `data/Level0/ag_hydrometrie/` and `data/Level2/ag_hydrometrie/`. `src/ag_stations_eval.py` (matching and blind test), `src/ag_training_table.py`, `src/ag_retrain.py`, `src/ag_retrain_wt.py` (retraining with spatial blocks), `src/national_predict_ag.py` and `national_wt_v3.py --ag` (national runs v7 / v5n), `src/lake_balance_hallwilersee.py`, `src/ag_residual_flows.py`.
 - `src/national_predict_vhv.py`, `src/lake_drought_volume.py`, `src/forecast_skill_by_lead.py`: national run with the Vaud-trained model A, drought volume terms per lake, forecast skill by lead time.
